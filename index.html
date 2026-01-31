@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конфигуратор ectoControl</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ecto: {
+              sand: '#ffd269',
+              lightgray: '#91949e',
+              dark: '#51555c',
+              gold: '#fbba00',
+              blue: '#518cc7',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    
+    /* Print Styles */
+    @media print {
+      body { -webkit-print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .page-break { page-break-before: always; }
+      
+      /* Hide scrollbars in print */
+      ::-webkit-scrollbar { display: none; }
+    }
+    .print-only { display: none; }
+    
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #e5e7eb;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #d1d5db;
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-[#F9FAFB] text-ecto-dark">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- 1. TYPES & CONSTANTS ---
+
+    const ConnectionType = {
+      RELAY: 'РЕЛЕ',
+      OPENTHERM: 'Opentherm',
+      EBUS: 'E-BUS',
+      ARDERIA: 'Arderia',
+      BSB: 'BSB',
+      NAVIEN: 'Navien',
+      RINNAI: 'RINNAI',
+      LEMAX: 'Lemax',
+      CONTACTOR: 'КОНТАКТОР'
+    };
+
+    const OPTIONAL_ITEMS = ['ec01028', 'ec01011', 'ec01063'];
+
+    const RAW_BOILER_BRANDS = [
+      { name: 'ACV', models: [{ name: 'Alfa Sprint', connectionType: ConnectionType.RELAY }, { name: 'Alfa Comfort E', connectionType: ConnectionType.RELAY }, { name: 'BIOmax', connectionType: ConnectionType.RELAY }, { name: 'Compact A', connectionType: ConnectionType.RELAY }, { name: 'Delta Performance', connectionType: ConnectionType.RELAY }, { name: 'Delta Pro', connectionType: ConnectionType.RELAY }, { name: 'E-Tech', connectionType: ConnectionType.RELAY }, { name: 'ETS 9-24', connectionType: ConnectionType.RELAY }, { name: 'Heat Master N', connectionType: ConnectionType.RELAY }, { name: 'HR Solo', connectionType: ConnectionType.OPENTHERM }, { name: 'HRE eco', connectionType: ConnectionType.OPENTHERM }, { name: 'Kompakt HRE eco', connectionType: ConnectionType.OPENTHERM }, { name: 'N1', connectionType: ConnectionType.RELAY }, { name: 'N2', connectionType: ConnectionType.RELAY }, { name: 'N3', connectionType: ConnectionType.RELAY }, { name: 'N-Mini', connectionType: ConnectionType.RELAY }, { name: 'Prestige 42-120 Solo', connectionType: ConnectionType.RELAY }, { name: 'Prestige Excellence 18 - 32 Mklll', connectionType: ConnectionType.RELAY }, { name: 'TKAN 1', connectionType: ConnectionType.RELAY }, { name: 'TKAN 2', connectionType: ConnectionType.RELAY }] },
+      { name: 'AEG', models: [{ name: 'GBA', connectionType: ConnectionType.RELAY }, { name: 'GBT', connectionType: ConnectionType.RELAY }] },
+      { name: 'Alpenhoff', models: [{ name: 'Gamburg', connectionType: ConnectionType.RELAY }] },
+      { name: 'AlphaTherm', models: [{ name: 'Alpha M', connectionType: ConnectionType.RELAY }, { name: 'Beta ATE', connectionType: ConnectionType.RELAY }, { name: 'Delta AT', connectionType: ConnectionType.RELAY }, { name: 'Delta ATB', connectionType: ConnectionType.RELAY }, { name: 'Delta AG', connectionType: ConnectionType.RELAY }] },
+      { name: 'Amber', models: [{ name: 'DHEL 412', connectionType: ConnectionType.RELAY }] },
+      { name: 'Arderia', models: [{ name: 'E4 - E24', connectionType: ConnectionType.ARDERIA }, { name: 'E20m', connectionType: ConnectionType.ARDERIA }, { name: 'D10 - D40', connectionType: ConnectionType.ARDERIA }, { name: 'D10 - D40 Atmo', connectionType: ConnectionType.ARDERIA }, { name: 'B10 - B24', connectionType: ConnectionType.ARDERIA }, { name: 'SB24 - SB40', connectionType: ConnectionType.ARDERIA }, { name: 'S10 - S40', connectionType: ConnectionType.ARDERIA }] },
+      { name: 'Arideya', models: [{ name: 'Arideya Grand', connectionType: ConnectionType.RELAY }] },
+      { name: 'Ariston', models: [{ name: 'CARES X - HS X', connectionType: ConnectionType.EBUS }, { name: 'CLASS X - XC', connectionType: ConnectionType.EBUS }, { name: 'Genus One System', connectionType: ConnectionType.EBUS }, { name: 'Genus EVO', connectionType: ConnectionType.EBUS }, { name: 'Genus Premium EVO', connectionType: ConnectionType.EBUS }, { name: 'ALIXIA S / ULTRA', connectionType: ConnectionType.RELAY }, { name: 'Alteas X / ONE NET', connectionType: ConnectionType.RELAY }, { name: 'BS II FF / CF', connectionType: ConnectionType.RELAY }, { name: 'EGIS PLUS FF / CF', connectionType: ConnectionType.RELAY }, { name: 'EGIS BS FF / CF', connectionType: ConnectionType.RELAY }, { name: 'Unobloc G PV 24-31 RI G 38-45 RI', connectionType: ConnectionType.RELAY }] },
+      { name: 'Attack', models: [{ name: 'EKO', connectionType: ConnectionType.RELAY }, { name: 'PLQ', connectionType: ConnectionType.RELAY }, { name: 'KLQ', connectionType: ConnectionType.RELAY }, { name: 'KLV', connectionType: ConnectionType.RELAY }, { name: 'EZ', connectionType: ConnectionType.RELAY }, { name: 'E', connectionType: ConnectionType.RELAY }] },
+      { name: 'BaltGAZ', models: [{ name: 'Turbo S (с платой BRAHMA 1966)', connectionType: ConnectionType.OPENTHERM }, { name: 'Nevatec 24 Turbo, Turbo E 24, Turbo', connectionType: ConnectionType.RELAY }, { name: 'Turbo E', connectionType: ConnectionType.RELAY }] },
+      { name: 'Baltur', models: [{ name: 'Tesis', connectionType: ConnectionType.OPENTHERM }, { name: 'BTG', connectionType: ConnectionType.RELAY }] },
+      { name: 'Baxi', models: [
+          { name: 'Luna 3', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Luna 3 Comfort', connectionType: ConnectionType.OPENTHERM },
+          { name: 'ECO Life', connectionType: ConnectionType.OPENTHERM },
+          { name: 'ECO Nova', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Eco 4S', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Eco Four', connectionType: ConnectionType.OPENTHERM },
+          { name: 'MainFour', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Eco Home', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Fourtech', connectionType: ConnectionType.OPENTHERM },
+          { name: 'ECO Classic', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Slim-in (до 2023)', connectionType: ConnectionType.RELAY },
+          { name: 'Slim-in (с 2023)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Slim HPS', connectionType: ConnectionType.RELAY },
+          { name: 'Ampera', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Ampera Plus', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Ampera Pro', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Nuvola 3', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Nuvola 3 Comfort', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Luna Duo-tec MP+', connectionType: ConnectionType.BSB },
+          { name: 'Luna Duo-tec MP', connectionType: ConnectionType.BSB },
+          { name: 'Luna Platinum+', connectionType: ConnectionType.BSB },
+          { name: 'Power HT+', connectionType: ConnectionType.BSB },
+          { name: 'Power HT-A', connectionType: ConnectionType.BSB },
+          { name: 'Nuvola Duo-Tec', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Nuvola Duo-Tec+', connectionType: ConnectionType.OPENTHERM },
+          { name: 'ECO-5 Compact', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Main 5', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Luna Duo-Tec', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Duo-Tec E', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Duo-Tec Air', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Duo-Tec Compact', connectionType: ConnectionType.OPENTHERM },
+        ] 
+      },
+      { name: 'Bentone', models: [{ name: 'Горелка ST120KA', connectionType: ConnectionType.RELAY }] },
+      { name: 'Beretta', models: [{ name: 'CIAO C.S.I', connectionType: ConnectionType.OPENTHERM }, { name: 'Avtonom / RAG', connectionType: ConnectionType.RELAY }, { name: 'CITY 24-28 RSI-CSI', connectionType: ConnectionType.RELAY }, { name: 'Fabula', connectionType: ConnectionType.RELAY }, { name: 'Mynute DGT', connectionType: ConnectionType.RELAY }, { name: 'RAI / RAI PV', connectionType: ConnectionType.RELAY }, { name: 'Novella', connectionType: ConnectionType.RELAY }, { name: 'Maxima', connectionType: ConnectionType.RELAY }, { name: 'Verona', connectionType: ConnectionType.RELAY }, { name: 'Excluzive', connectionType: ConnectionType.RELAY }] },
+      { name: 'Biasi', models: [{ name: 'Binova', connectionType: ConnectionType.RELAY }, { name: 'Kappa', connectionType: ConnectionType.RELAY }, { name: 'Super kappa', connectionType: ConnectionType.RELAY }] },
+      { name: 'Biodom', models: [{ name: '27C5', connectionType: ConnectionType.RELAY }, { name: 'C15', connectionType: ConnectionType.RELAY }] },
+      { name: 'BIOTEP', models: [{ name: '8 - 32 кВт', connectionType: ConnectionType.RELAY }] },
+      { name: 'Bosch', models: [
+          { name: 'GAZ 2500F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'GAS 6000W', connectionType: ConnectionType.OPENTHERM },
+          { name: 'GAZ 2000F', connectionType: ConnectionType.RELAY },
+          { name: 'GAZ 3000W', connectionType: ConnectionType.RELAY },
+          { name: 'GAZ 4000W (ZWA)', connectionType: ConnectionType.RELAY },
+          { name: 'GAZ 7000W (ZSC / ZWC)', connectionType: ConnectionType.RELAY },
+          { name: 'Supraline', connectionType: ConnectionType.RELAY },
+          { name: 'Tronic Heat', connectionType: ConnectionType.RELAY },
+          { name: 'Condens 2500W', connectionType: ConnectionType.RELAY },
+          { name: 'Condens 7000IW', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Brotje', models: [{ name: 'WCL WLS 24-28', connectionType: ConnectionType.RELAY }] },
+      { name: 'Buderus', models: [
+          { name: 'Logamax U072', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Logamatic 2101 / 2107 / 2109', connectionType: ConnectionType.RELAY },
+          { name: 'Logamatic 4211 / 4321 / 4322', connectionType: ConnectionType.RELAY },
+          { name: 'Logamatic 5311 / 5313', connectionType: ConnectionType.RELAY },
+          { name: 'Logamatic MC110', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax E213', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax GB072', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax U024', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax U032 / U034', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax U042 / U044', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax U052 / U054', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax U068', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax plus GB062', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax plus GB162 / GB162-V2', connectionType: ConnectionType.RELAY },
+          { name: 'Logamax plus GB172I', connectionType: ConnectionType.RELAY },
+          { name: 'Logano G124 WS', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Chaffoteaux', models: [{ name: 'Alixia FF/CF', connectionType: ConnectionType.RELAY }, { name: 'Niagara C FF/CF', connectionType: ConnectionType.RELAY }, { name: 'Pigma FF/CF', connectionType: ConnectionType.RELAY }, { name: 'Talia FF/CF', connectionType: ConnectionType.RELAY }, { name: 'Talia System', connectionType: ConnectionType.RELAY }, { name: 'Mira CF / MX2 CF', connectionType: ConnectionType.RELAY }] },
+      { name: 'Chaffoteaux&Maury', models: [{ name: 'Mira Comfort CF', connectionType: ConnectionType.RELAY }, { name: 'System Plus FF', connectionType: ConnectionType.RELAY }] },
+      { name: 'Copa', models: [{ name: 'EOMIX', connectionType: ConnectionType.RELAY }, { name: 'EON', connectionType: ConnectionType.RELAY }] },
+      { name: 'CTC', models: [{ name: 'BETA 950/960', connectionType: ConnectionType.RELAY }, { name: '1200 Family', connectionType: ConnectionType.RELAY }, { name: 'Silver / Silver BL', connectionType: ConnectionType.RELAY }] },
+      { name: 'Cuenod', models: [{ name: 'NC4 / NC9', connectionType: ConnectionType.RELAY }] },
+      { name: 'Dakon', models: [{ name: 'GL ECO', connectionType: ConnectionType.RELAY }, { name: 'NM', connectionType: ConnectionType.RELAY }, { name: 'P LUX Z', connectionType: ConnectionType.RELAY }, { name: 'PTE / PTE-M', connectionType: ConnectionType.RELAY }] },
+      { name: 'Danvex', models: [{ name: 'B (30-220)', connectionType: ConnectionType.RELAY }] },
+      { name: 'De Dietrich', models: [{ name: 'AMC (Diematic Evolution)', connectionType: ConnectionType.OPENTHERM }, { name: 'NANEO PMC-S MI', connectionType: ConnectionType.OPENTHERM }, { name: 'Vivadens MCR', connectionType: ConnectionType.OPENTHERM }, { name: 'ZENA MS', connectionType: ConnectionType.OPENTHERM }, { name: 'ZENA PLUS MSL', connectionType: ConnectionType.OPENTHERM }, { name: 'С 330 / С630 (с блоком iniControl)', connectionType: ConnectionType.OPENTHERM }, { name: 'DTG S', connectionType: ConnectionType.RELAY }, { name: 'DTG X', connectionType: ConnectionType.RELAY }, { name: 'PMC', connectionType: ConnectionType.RELAY }, { name: 'Diematic 3', connectionType: ConnectionType.RELAY }, { name: 'Diematic M3', connectionType: ConnectionType.RELAY }] },
+      { name: 'Domusa', models: [{ name: 'Ecogas 60-100', connectionType: ConnectionType.RELAY }] },
+      { name: 'Dozatech', models: [{ name: 'Контроллер RK-2006LP', connectionType: ConnectionType.RELAY }] },
+      { name: 'Dragon', models: [{ name: 'Горелка ТЕРМИНАТОР- 15', connectionType: ConnectionType.RELAY }] },
+      { name: 'ECA', models: [{ name: 'Arceus', connectionType: ConnectionType.RELAY }, { name: 'Proteus Premix', connectionType: ConnectionType.RELAY }, { name: 'Confeo Premix', connectionType: ConnectionType.RELAY }, { name: 'Gelios Plus', connectionType: ConnectionType.RELAY }, { name: 'Gerda', connectionType: ConnectionType.RELAY }, { name: 'Arceus (c 2024)', connectionType: ConnectionType.OPENTHERM }, { name: 'Proteus Premix (c 2024)', connectionType: ConnectionType.OPENTHERM }, { name: 'Confeo Premix (c 2024)', connectionType: ConnectionType.OPENTHERM }, { name: 'Gelios Plus (c 2024)', connectionType: ConnectionType.OPENTHERM }, { name: 'Gerda (c 2024)', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Elco', models: [{ name: 'Thirison L Plus', connectionType: ConnectionType.EBUS }, { name: 'Горелка VG 40-85', connectionType: ConnectionType.RELAY }] },
+      { name: 'Electrolux', models: [{ name: 'FSB', connectionType: ConnectionType.RELAY }, { name: 'GB Basic Space S FI', connectionType: ConnectionType.RELAY }, { name: 'GBC Hi Tech', connectionType: ConnectionType.RELAY }, { name: 'Basic X / Basic Space', connectionType: ConnectionType.RELAY }, { name: 'Quantum', connectionType: ConnectionType.RELAY }] },
+      { name: 'Evberg', models: [{ name: 'LUX / W', connectionType: ConnectionType.RELAY }] },
+      { name: 'Faci', models: [{ name: 'SY 400', connectionType: ConnectionType.RELAY }] },
+      { name: 'Federica Bugatti', models: [{ name: 'Varme', connectionType: ConnectionType.OPENTHERM }, { name: 'Infinito ION Plus', connectionType: ConnectionType.OPENTHERM }, { name: 'Tech', connectionType: ConnectionType.OPENTHERM }, { name: 'Turbo Plus', connectionType: ConnectionType.RELAY }, { name: 'ECO', connectionType: ConnectionType.RELAY }] },
+      { name: 'FER', models: [{ name: 'Seven D LN', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Ferroli', models: [
+          { name: 'Seven D LN', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Arena C, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Atlas EVO', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Bluehelix Tech S', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Diva F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Divatech D, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Divatop', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Domicompact C', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Domiproject C, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Econcept TECH', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Fortuna C, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'New elite C, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Pegasus D', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Vitabel HF, C, F', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Atlas, D', connectionType: ConnectionType.RELAY },
+          { name: 'Tor', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Tantaqua N EL', connectionType: ConnectionType.RELAY },
+          { name: 'Domina', connectionType: ConnectionType.RELAY },
+          { name: 'Fortuna PRO / SPECIAL', connectionType: ConnectionType.RELAY },
+          { name: 'GN1 K, N', connectionType: ConnectionType.RELAY },
+          { name: 'LEB', connectionType: ConnectionType.RELAY },
+          { name: 'Pegasus', connectionType: ConnectionType.RELAY },
+          { name: 'Prextherm RSW', connectionType: ConnectionType.RELAY },
+          { name: 'Rendimax N EL', connectionType: ConnectionType.RELAY },
+          { name: 'ZEWS', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Fil', models: [{ name: 'SPL', connectionType: ConnectionType.RELAY }] },
+      { name: 'Fondital', models: [{ name: 'Antea', connectionType: ConnectionType.OPENTHERM }, { name: 'Formentera', connectionType: ConnectionType.OPENTHERM }, { name: 'Elba Dual', connectionType: ConnectionType.RELAY }, { name: 'Minorca', connectionType: ConnectionType.RELAY }, { name: 'Victoria Compact CTFS 24 AF', connectionType: ConnectionType.RELAY }] },
+      { name: 'Foreman', models: [{ name: 'WH Foremann MF300', connectionType: ConnectionType.RELAY }] },
+      { name: 'Fumis', models: [{ name: 'Fumis Alpha', connectionType: ConnectionType.RELAY }] },
+      { name: 'Fuzzy', models: [{ name: 'Logic 310LG RTC', connectionType: ConnectionType.RELAY }] },
+      { name: 'Galan', models: [{ name: 'Navigator STELS', connectionType: ConnectionType.RELAY }] },
+      { name: 'Gadvanced', models: [{ name: 'Gazeco 18-24', connectionType: ConnectionType.RELAY }] },
+      { name: 'Gazlux', models: [{ name: 'Economy', connectionType: ConnectionType.RELAY }, { name: 'Standart', connectionType: ConnectionType.RELAY }, { name: 'Premium', connectionType: ConnectionType.RELAY }] },
+      { name: 'Geffen', models: [{ name: 'MB 4.1', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Haier', models: [{ name: 'Proline TI', connectionType: ConnectionType.RELAY }, { name: 'Techline TI', connectionType: ConnectionType.RELAY }, { name: 'Urban', connectionType: ConnectionType.RELAY }, { name: 'L1PB 12-30', connectionType: ConnectionType.RELAY }, { name: 'Neoslim', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Hansa', models: [{ name: 'Inox', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Heiztechnik', models: [{ name: 'HT-Tronic', connectionType: ConnectionType.RELAY }, { name: 'Q PLUS', connectionType: ConnectionType.RELAY }] },
+      { name: 'Hermann', models: [{ name: 'Eura', connectionType: ConnectionType.RELAY }, { name: 'Habitat 2', connectionType: ConnectionType.RELAY }, { name: 'Thieis', connectionType: ConnectionType.RELAY }] },
+      { name: 'Hi-Therm', models: [{ name: 'Optimus', connectionType: ConnectionType.RELAY }] },
+      { name: 'Hortek', models: [{ name: 'HR-2K', connectionType: ConnectionType.OPENTHERM }, { name: 'Q-Series', connectionType: ConnectionType.RELAY }] },
+      { name: 'Hubert', models: [{ name: 'ABG 10-35 DY', connectionType: ConnectionType.RELAY }, { name: 'Smart AGB', connectionType: ConnectionType.RELAY }] },
+      { name: 'Immergas', models: [{ name: 'EOLO Mythos', connectionType: ConnectionType.OPENTHERM }, { name: 'EOLO Star', connectionType: ConnectionType.RELAY }, { name: 'Nike Mythos', connectionType: ConnectionType.RELAY }, { name: 'Nike Star', connectionType: ConnectionType.RELAY }, { name: 'Alpha 24', connectionType: ConnectionType.RELAY }, { name: 'MINI EOLO', connectionType: ConnectionType.RELAY }, { name: 'Victrix Zeus Superior', connectionType: ConnectionType.RELAY }, { name: 'Victrix Tera', connectionType: ConnectionType.RELAY }, { name: 'Victrix Maior', connectionType: ConnectionType.RELAY }] },
+      { name: 'ItalTherm', models: [{ name: 'City Class', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Jaspi', models: [{ name: 'ECO / LUX', connectionType: ConnectionType.RELAY }] },
+      { name: 'Junkers', models: [{ name: 'Supralin', connectionType: ConnectionType.RELAY }, { name: 'Cerapur ZBR', connectionType: ConnectionType.RELAY }, { name: 'Ceraclass Excellence', connectionType: ConnectionType.RELAY }] },
+      { name: 'Kabola', models: [{ name: 'B-SERIES', connectionType: ConnectionType.RELAY }] },
+      { name: 'Kaukora', models: [{ name: 'FIL SPL', connectionType: ConnectionType.RELAY }] },
+      { name: 'Kentatsu', models: [{ name: 'Nobby Balance', connectionType: ConnectionType.RELAY }, { name: 'Nobby Balance PLUS', connectionType: ConnectionType.RELAY }, { name: 'Nobby Electro', connectionType: ConnectionType.RELAY }, { name: 'Nobby Smart', connectionType: ConnectionType.RELAY }, { name: 'Furst / Kobold', connectionType: ConnectionType.RELAY }] },
+      { name: 'Klover', models: [{ name: 'Style 140-220', connectionType: ConnectionType.RELAY }] },
+      { name: 'Koreastar', models: [{ name: 'ACE', connectionType: ConnectionType.RELAY }, { name: 'Premium', connectionType: ConnectionType.RELAY }] },
+      { name: 'Kospel', models: [{ name: 'ECKO (A, R1, R2, L2M и др.)', connectionType: ConnectionType.RELAY }, { name: 'EKD.M3', connectionType: ConnectionType.RELAY }, { name: 'EPCO', connectionType: ConnectionType.RELAY }] },
+      { name: 'Kotitonttu', models: [{ name: 'Ainova QM', connectionType: ConnectionType.RELAY }] },
+      { name: 'Lamborghini', models: [{ name: 'ERA, ERA F', connectionType: ConnectionType.OPENTHERM }, { name: 'Taura D MCA', connectionType: ConnectionType.OPENTHERM }, { name: 'FL DH', connectionType: ConnectionType.RELAY }, { name: 'AXE 3', connectionType: ConnectionType.RELAY }, { name: 'ECO', connectionType: ConnectionType.RELAY }, { name: 'EXA', connectionType: ConnectionType.RELAY }] },
+      { name: 'Leberg', models: [{ name: 'Flamme', connectionType: ConnectionType.RELAY }, { name: 'RCW-CH', connectionType: ConnectionType.RELAY }] },
+      { name: 'Лемакс', models: [{ name: 'Clever (до мая 2023)', connectionType: ConnectionType.OPENTHERM }, { name: 'Clever (май\'23 - июль\'25)', connectionType: ConnectionType.RELAY }, { name: 'Clever (с июля 2025)', connectionType: ConnectionType.LEMAX }, { name: 'Prime V (до мая 2023)', connectionType: ConnectionType.OPENTHERM }, { name: 'Prime V (май\'23 - июль\'25)', connectionType: ConnectionType.RELAY }, { name: 'Prime V (с июля 2025)', connectionType: ConnectionType.LEMAX }, { name: 'Wise (до мая 2023)', connectionType: ConnectionType.OPENTHERM }, { name: 'Wise (c мая 2023)', connectionType: ConnectionType.RELAY }, { name: 'Премиум (с горелкой Nova820)', connectionType: ConnectionType.RELAY }, { name: 'Eco', connectionType: ConnectionType.RELAY }, { name: 'Proplus', connectionType: ConnectionType.RELAY }, { name: 'Контроллер RK-2006LP', connectionType: ConnectionType.RELAY }, { name: 'WESTER WG', connectionType: ConnectionType.RELAY }] },
+      { name: 'Maktek', models: [{ name: 'LCD', connectionType: ConnectionType.RELAY }] },
+      { name: 'Meteor', models: [{ name: 'C11 - C32', connectionType: ConnectionType.OPENTHERM }, { name: 'Q3', connectionType: ConnectionType.OPENTHERM }, { name: 'B20 - B30', connectionType: ConnectionType.OPENTHERM }, { name: 'M6 - M30', connectionType: ConnectionType.OPENTHERM }, { name: 'T2', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Mizudo', models: [{ name: 'M11TH - M40TH', connectionType: ConnectionType.OPENTHERM }, { name: 'M11TL - M18TL', connectionType: ConnectionType.OPENTHERM }, { name: 'M15T - M26T', connectionType: ConnectionType.RELAY }, { name: 'M15TB - M26TB', connectionType: ConnectionType.RELAY }, { name: 'ECO M24H', connectionType: ConnectionType.RELAY }] },
+      { name: 'Moguchi', models: [{ name: 'GBL11F - GBL24F', connectionType: ConnectionType.OPENTHERM }, { name: 'GBN24F - GBN40F', connectionType: ConnectionType.OPENTHERM }, { name: 'GBN24HF - GBN40HF', connectionType: ConnectionType.OPENTHERM }, { name: 'M-EBH4 - M-EBH16', connectionType: ConnectionType.RELAY }] },
+      { name: 'Monlan', models: [{ name: 'Серия BK', connectionType: ConnectionType.RELAY }] },
+      { name: 'Mora-top', models: [{ name: 'Helios', connectionType: ConnectionType.OPENTHERM }, { name: 'Electra Comfort', connectionType: ConnectionType.RELAY }, { name: 'Sirius', connectionType: ConnectionType.RELAY }] },
+      { name: 'Navien', models: [
+          { name: 'NCB700', connectionType: ConnectionType.OPENTHERM },
+          { name: 'NGB150 - NGB210', connectionType: ConnectionType.RELAY },
+          { name: 'Deluxe', connectionType: ConnectionType.NAVIEN },
+          { name: 'Deluxe Plus', connectionType: ConnectionType.NAVIEN },
+          { name: 'Deluxe S', connectionType: ConnectionType.NAVIEN },
+          { name: 'Deluxe Comfort', connectionType: ConnectionType.NAVIEN },
+          { name: 'Deluxe Expert', connectionType: ConnectionType.NAVIEN },
+          { name: 'Ace', connectionType: ConnectionType.NAVIEN },
+          { name: 'ATMO', connectionType: ConnectionType.NAVIEN },
+          { name: 'Deluxe One', connectionType: ConnectionType.RELAY },
+          { name: 'EQB', connectionType: ConnectionType.NAVIEN },
+          { name: 'GA/GST', connectionType: ConnectionType.RELAY },
+          { name: 'GPT/GTD', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Neva (BaltGAZ)', models: [{ name: 'Turbo / Turbo E', connectionType: ConnectionType.RELAY }, { name: 'Нева люкс', connectionType: ConnectionType.RELAY }] },
+      { name: 'Nova Florida', models: [{ name: 'Aries Dual', connectionType: ConnectionType.RELAY }, { name: 'Delfis / Delfis Mono', connectionType: ConnectionType.RELAY }, { name: 'Drago Dual', connectionType: ConnectionType.RELAY }, { name: 'Libra Dual / Pictor Dual', connectionType: ConnectionType.RELAY }, { name: 'Nibir', connectionType: ConnectionType.RELAY }, { name: 'Vela Compact', connectionType: ConnectionType.RELAY }] },
+      { name: 'Oasis', models: [{ name: 'BM', connectionType: ConnectionType.RELAY }, { name: 'RT', connectionType: ConnectionType.RELAY }] },
+      { name: 'Protherm', models: [
+          { name: 'Медведь KLOM17', connectionType: ConnectionType.EBUS },
+          { name: 'Медведь KLOM', connectionType: ConnectionType.RELAY },
+          { name: 'Медведь KLO / KLZ / PLO / TLO', connectionType: ConnectionType.RELAY },
+          { name: 'Рысь (LYNX) HK', connectionType: ConnectionType.RELAY },
+          { name: 'Рысь (LYNX) Condens', connectionType: ConnectionType.EBUS },
+          { name: 'Пантера v17 (до 2015)', connectionType: ConnectionType.RELAY },
+          { name: 'Пантера v18, v19 (с 2015)', connectionType: ConnectionType.EBUS },
+          { name: 'Скат, Ray v14 (с 2019)', connectionType: ConnectionType.EBUS },
+          { name: 'Скат, Ray v13 (до 2019)', connectionType: ConnectionType.RELAY },
+          { name: 'Гепард v18, v19 (с 2015)', connectionType: ConnectionType.EBUS },
+          { name: 'Гепард (до 2015)', connectionType: ConnectionType.RELAY },
+          { name: 'Дельфин v13 (до 2019)', connectionType: ConnectionType.RELAY },
+          { name: 'Дельфин v14 (с 2019)', connectionType: ConnectionType.EBUS },
+          { name: 'Ягуар (Jaguar)', connectionType: ConnectionType.RELAY },
+          { name: 'Леопард (Leopard)', connectionType: ConnectionType.RELAY },
+          { name: 'Тигр (Tiger)', connectionType: ConnectionType.RELAY },
+          { name: 'Бизон NL', connectionType: ConnectionType.RELAY },
+          { name: 'Гризли (Grizzly)', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Radiant', models: [{ name: 'RSR', connectionType: ConnectionType.OPENTHERM }, { name: 'RBS', connectionType: ConnectionType.RELAY }] },
+      { name: 'Radijator', models: [{ name: 'ECO COMFORT', connectionType: ConnectionType.RELAY }] },
+      { name: 'Rendamax', models: [{ name: 'R30', connectionType: ConnectionType.RELAY }] },
+      { name: 'Rhoss', models: [{ name: 'THAITY 105', connectionType: ConnectionType.RELAY }] },
+      { name: 'Riello', models: [{ name: '5000', connectionType: ConnectionType.RELAY }] },
+      { name: 'Rinnai', models: [{ name: 'BR-K', connectionType: ConnectionType.RINNAI }, { name: 'BR-U / BR-UE', connectionType: ConnectionType.RINNAI }, { name: 'BR-S / BR-SE', connectionType: ConnectionType.RINNAI }, { name: 'BR-R / BR-RE', connectionType: ConnectionType.RINNAI }, { name: 'BR-RMF', connectionType: ConnectionType.RINNAI }, { name: 'BR-EMF', connectionType: ConnectionType.RINNAI }, { name: 'BR-C(LNG)', connectionType: ConnectionType.RINNAI }] },
+      { name: 'Roca', models: [{ name: 'CPA', connectionType: ConnectionType.RELAY }, { name: 'LIDIA (с панелью CC131)', connectionType: ConnectionType.RELAY }] },
+      { name: 'Roda', models: [{ name: 'Krafter RMOD / BMOD', connectionType: ConnectionType.RELAY }] },
+      { name: 'Rossen', models: [{ name: 'RSA 150-500', connectionType: ConnectionType.RELAY }] },
+      { name: 'RoyalTermo', models: [{ name: 'Aquarius', connectionType: ConnectionType.RELAY }] },
+      { name: 'Руснит', models: [{ name: '205N - 209N', connectionType: ConnectionType.RELAY }, { name: '204M - 209M / 205HM-224HM', connectionType: ConnectionType.RELAY }, { name: '205K-209K', connectionType: ConnectionType.RELAY }, { name: '212-270 / 2100', connectionType: ConnectionType.RELAY }] },
+      { name: 'РЭКО', models: [{ name: '4П - 7П', connectionType: ConnectionType.RELAY }, { name: '3ПМ - 7ПМ', connectionType: ConnectionType.RELAY }] },
+      { name: 'Saunier Duval', models: [{ name: 'Isotwin', connectionType: ConnectionType.RELAY }, { name: 'Thermaclassic', connectionType: ConnectionType.RELAY }, { name: 'Thermafast', connectionType: ConnectionType.RELAY }] },
+      { name: 'Savitr', models: [{ name: 'Control N', connectionType: ConnectionType.RELAY }, { name: 'MAX / PROF', connectionType: ConnectionType.RELAY }, { name: 'Monoblock N', connectionType: ConnectionType.RELAY }, { name: 'Optima / Standart / Premium', connectionType: ConnectionType.RELAY }] },
+      { name: 'Schuster', models: [{ name: 'SWG', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Sime', models: [{ name: '1R / 2R / 2RGT', connectionType: ConnectionType.RELAY }, { name: 'Bitherm', connectionType: ConnectionType.RELAY }, { name: 'Brava Slim BFT', connectionType: ConnectionType.RELAY }, { name: 'Format', connectionType: ConnectionType.RELAY }, { name: 'GO BF', connectionType: ConnectionType.RELAY }, { name: 'Metropolis', connectionType: ConnectionType.RELAY }, { name: 'RMG MK.2', connectionType: ConnectionType.RELAY }, { name: 'Rondo Estelle', connectionType: ConnectionType.RELAY }, { name: 'RS MK II', connectionType: ConnectionType.RELAY }, { name: 'RX / RX TP', connectionType: ConnectionType.RELAY }] },
+      { name: 'Slant Fin', models: [{ name: 'Galaxy GG / GXH', connectionType: ConnectionType.RELAY }] },
+      { name: 'Stanless', models: [{ name: 'ЭВП-48М', connectionType: ConnectionType.RELAY }] },
+      { name: 'Stout', models: [{ name: 'Stout Plus 2022', connectionType: ConnectionType.OPENTHERM }, { name: 'Stout (до 2022)', connectionType: ConnectionType.RELAY }] },
+      { name: 'Tahiti', models: [{ name: 'DUAL LINE', connectionType: ConnectionType.RELAY }] },
+      { name: 'Теплодар', models: [{ name: 'Купер ПРО, Купер ПРО Турбо', connectionType: ConnectionType.RELAY }, { name: 'ПУ Comfort Aqua', connectionType: ConnectionType.RELAY }, { name: 'ПУ Norma Aqua', connectionType: ConnectionType.RELAY }, { name: 'ПУВН10 (новый, с реле термостата)', connectionType: ConnectionType.RELAY }, { name: 'ПУВН10 (старый, без реле термостата)', connectionType: ConnectionType.CONTACTOR }, { name: 'ЭПВ-12(15,18)', connectionType: ConnectionType.CONTACTOR }] },
+      { name: 'Termodinamik', models: [{ name: 'EKY S', connectionType: ConnectionType.RELAY }] },
+      { name: 'Termal', models: [{ name: 'Эл. камины 6-20кВт', connectionType: ConnectionType.RELAY }] },
+      { name: 'Termet', models: [{ name: 'Miniterm / Maxiterm', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Termica', models: [{ name: 'Electrica', connectionType: ConnectionType.RELAY }, { name: 'Grata', connectionType: ConnectionType.RELAY }] },
+      { name: 'TermoBalt', models: [{ name: 'Эл.котлы 3-30 кВт', connectionType: ConnectionType.RELAY }] },
+      { name: 'Teplodom', models: [{ name: 'I-TRM', connectionType: ConnectionType.RELAY }] },
+      { name: 'Thermex', models: [{ name: 'Vega', connectionType: ConnectionType.OPENTHERM }, { name: 'Xantus', connectionType: ConnectionType.OPENTHERM }, { name: 'Andromeda', connectionType: ConnectionType.RELAY }, { name: 'SKIF', connectionType: ConnectionType.RELAY }, { name: 'Boss', connectionType: ConnectionType.RELAY }, { name: 'Hydra', connectionType: ConnectionType.RELAY }, { name: 'Quantum', connectionType: ConnectionType.RELAY }] },
+      { name: 'Thermo Trust', models: [{ name: 'ST / STI', connectionType: ConnectionType.RELAY }, { name: 'Star Monoblock', connectionType: ConnectionType.RELAY }] },
+      { name: 'Thermona', models: [{ name: 'EL 8-45', connectionType: ConnectionType.OPENTHERM }, { name: 'Therm Duo', connectionType: ConnectionType.OPENTHERM }, { name: 'Therm Trio', connectionType: ConnectionType.OPENTHERM }, { name: 'Therm (LXZ.A / TLXZ.A / TLXZE.A)', connectionType: ConnectionType.OPENTHERM }, { name: 'Therm (TCX.A / CX.A)', connectionType: ConnectionType.RELAY }, { name: 'Therm (L / LN / CLN / TCLN)', connectionType: ConnectionType.RELAY }, { name: 'Therm (TCL / TLC )', connectionType: ConnectionType.RELAY }, { name: 'Therm (LX / LXC / CX)', connectionType: ConnectionType.RELAY }, { name: 'Therm (E-B / P-B / EZ-B)', connectionType: ConnectionType.RELAY }] },
+      { name: 'Thision', models: [{ name: 'L ECO', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Tiberis', models: [{ name: 'Cube F', connectionType: ConnectionType.RELAY }, { name: 'Mini / Mini S', connectionType: ConnectionType.RELAY }] },
+      { name: 'Титан', models: [{ name: 'Z30E-Z95E', connectionType: ConnectionType.RELAY }] },
+      { name: 'TIS', models: [{ name: 'Tronic 83', connectionType: ConnectionType.RELAY }, { name: 'Tronic 260', connectionType: ConnectionType.RELAY }, { name: 'Tronic 496P', connectionType: ConnectionType.RELAY }] },
+      { name: 'Titan', models: [{ name: 'Titan Z 30E-95E', connectionType: ConnectionType.RELAY }] },
+      { name: 'Unical', models: [{ name: '!DEA', connectionType: ConnectionType.RELAY }, { name: '!VEN', connectionType: ConnectionType.RELAY }] },
+      { name: 'Vaillant', models: [
+          { name: 'atmoTEC Pro VU/VUW', connectionType: ConnectionType.EBUS },
+          { name: 'atmoTEC Plus VU/VUW', connectionType: ConnectionType.EBUS },
+          { name: 'turboTEC Pro VU/VUW', connectionType: ConnectionType.EBUS },
+          { name: 'turboTEC Plus VU/VUW', connectionType: ConnectionType.EBUS },
+          { name: 'turboFIT VUW', connectionType: ConnectionType.RELAY },
+          { name: 'eloBLOCK VE.../14', connectionType: ConnectionType.EBUS },
+          { name: 'eloBLOCK VE.../13', connectionType: ConnectionType.RELAY },
+          { name: 'atmoCRAFT', connectionType: ConnectionType.RELAY },
+          { name: 'atmoMAX PRO', connectionType: ConnectionType.RELAY },
+          { name: 'atmoVIT', connectionType: ConnectionType.EBUS },
+          { name: 'ecoTEC', connectionType: ConnectionType.RELAY },
+          { name: 'ecoVIT', connectionType: ConnectionType.EBUS },
+          { name: 'ecoCRAFT exclusiv', connectionType: ConnectionType.EBUS },
+          { name: 'ecoCOMPACT', connectionType: ConnectionType.EBUS },
+          { name: 'turboMAX', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Vieir', models: [{ name: 'Vieir 5-13', connectionType: ConnectionType.RELAY }] },
+      { name: 'Viessmann', models: [
+          { name: 'Vitogas 100-F', connectionType: ConnectionType.RELAY },
+          { name: 'Vitopend 100-W 2019 (A1HB/A1JB)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Vitopend 111-W (WHSB)', connectionType: ConnectionType.RELAY },
+          { name: 'Vitopend 222-W (WHSA)', connectionType: ConnectionType.RELAY },
+          { name: 'Vitodens 050-W (BPJC/B0KA/B0HA/BPKA)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Vitodens 100-W (WB1B/WB1C/B1HC/B1KC)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Vitodens 111-W (B1LD)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Vitodens 222-F', connectionType: ConnectionType.RELAY },
+          { name: 'EKCO.T (Kospel)', connectionType: ConnectionType.RELAY },
+          { name: 'Vitotron 100 (VMN3)', connectionType: ConnectionType.RELAY },
+          { name: 'Vitotronic 050/100/200', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Vulcan', models: [{ name: 'Контроллер DM320', connectionType: ConnectionType.RELAY }] },
+      { name: 'WALLCON', models: [{ name: 'X-Treme', connectionType: ConnectionType.RELAY }] },
+      { name: 'WARM', models: [{ name: 'Auros', connectionType: ConnectionType.OPENTHERM }] },
+      { name: 'Wattek', models: [{ name: 'Eltek', connectionType: ConnectionType.RELAY }] },
+      { name: 'Wert (WertRus)', models: [{ name: 'Eco', connectionType: ConnectionType.RELAY }, { name: 'Nova', connectionType: ConnectionType.RELAY }] },
+      { name: 'Wespe Heizung', models: [{ name: 'Complete U', connectionType: ConnectionType.RELAY }, { name: 'Industrial', connectionType: ConnectionType.RELAY }, { name: 'Elite WH L', connectionType: ConnectionType.RELAY }, { name: 'Foreman', connectionType: ConnectionType.RELAY }, { name: 'Kombi', connectionType: ConnectionType.RELAY }, { name: 'Master', connectionType: ConnectionType.RELAY }, { name: 'MF', connectionType: ConnectionType.RELAY }] },
+      { name: 'Wolf', models: [{ name: 'FGB / FGB-K', connectionType: ConnectionType.EBUS }, { name: 'FGG / FGB-K', connectionType: ConnectionType.OPENTHERM }, { name: 'CGG-3 / CGG-3K', connectionType: ConnectionType.EBUS }, { name: 'CGB / CGB-2', connectionType: ConnectionType.EBUS }, { name: 'CGW-2 / CGS-2', connectionType: ConnectionType.EBUS }, { name: 'MGK-2', connectionType: ConnectionType.EBUS }, { name: 'CGG-1K / CGG-2K', connectionType: ConnectionType.EBUS }, { name: 'TGB', connectionType: ConnectionType.RELAY }, { name: 'MKS / CHK / CHU', connectionType: ConnectionType.RELAY }, { name: 'Контроллер R16 Digi compact', connectionType: ConnectionType.EBUS }, { name: 'Контроллер R31/32', connectionType: ConnectionType.RELAY }] },
+      { name: 'Zota', models: [
+          { name: 'Solid / Solid-X', connectionType: ConnectionType.OPENTHERM },
+          { name: 'LUX-X', connectionType: ConnectionType.OPENTHERM },
+          { name: 'MK-X / MK-X PLUS', connectionType: ConnectionType.OPENTHERM },
+          { name: 'MK-S', connectionType: ConnectionType.RELAY },
+          { name: 'MK-S PLUS', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Balance', connectionType: ConnectionType.RELAY },
+          { name: 'Solo', connectionType: ConnectionType.RELAY },
+          { name: 'Lux', connectionType: ConnectionType.RELAY },
+          { name: 'ПУ ЭВТ-SSR, ПУ ЭВТ И1', connectionType: ConnectionType.RELAY },
+          { name: 'ПУ ЭВТ Серия "PROM" (2024)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'ПУ ЭВТ Серия "PROM" (до 2024)', connectionType: ConnectionType.RELAY },
+          { name: 'Pellet', connectionType: ConnectionType.RELAY },
+          { name: 'Reserve SET', connectionType: ConnectionType.RELAY },
+          { name: 'Smart SE', connectionType: ConnectionType.RELAY },
+          { name: 'Stahanov', connectionType: ConnectionType.RELAY },
+          { name: 'ecoMAX350P2-Z', connectionType: ConnectionType.RELAY },
+        ]
+      },
+      { name: 'Эван', models: [
+          { name: 'Expert PLUS', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Warmos / Warmos IV', connectionType: ConnectionType.RELAY },
+          { name: 'Next', connectionType: ConnectionType.RELAY },
+          { name: 'Next PLUS', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Practic', connectionType: ConnectionType.RELAY },
+          { name: 'Practic (New 2022)', connectionType: ConnectionType.OPENTHERM },
+          { name: 'Forward', connectionType: ConnectionType.OPENTHERM },
+          { name: 'C-1 / C-2', connectionType: ConnectionType.RELAY },
+          { name: 'ЭПО', connectionType: ConnectionType.RELAY },
+          { name: 'Novator', connectionType: ConnectionType.RELAY },
+          { name: 'Expert', connectionType: ConnectionType.RELAY },
+        ]
+      },
+    ];
+
+    const sortAlphaLatinFirst = (a, b) => {
+      const nameA = a.name || a;
+      const nameB = b.name || b;
+      const isALatin = /^[a-zA-Z]/.test(nameA);
+      const isBLatin = /^[a-zA-Z]/.test(nameB);
+      if (isALatin && !isBLatin) return -1;
+      if (!isALatin && isBLatin) return 1;
+      return nameA.localeCompare(nameB, 'ru');
+    };
+
+    const PRIORITY_NAMES = ['Baxi', 'Bosch', 'Buderus', 'Ferroli', 'Navien', 'Protherm', 'Vaillant', 'Viessmann', 'Zota', 'Эван'];
+    const processedBrands = RAW_BOILER_BRANDS.filter(brand => brand.name !== 'Titan').map(brand => ({
+      ...brand,
+      models: [...brand.models].sort(sortAlphaLatinFirst)
+    }));
+
+    const priorityBlock = processedBrands.filter(b => PRIORITY_NAMES.includes(b.name)).sort(sortAlphaLatinFirst);
+    const otherBlock = processedBrands.filter(b => !PRIORITY_NAMES.includes(b.name)).sort(sortAlphaLatinFirst);
+    const BOILER_BRANDS = [...priorityBlock, { name: '-------', models: [] }, ...otherBlock];
+
+    const PRODUCTS = [
+      { id: 'ec01v40', name: 'Центральный блок управления ectoControl v.4.0', price: 17900, category: 'base', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01v40.jpg', dinModules: 12, providesPort: [{ type: '123', amount: 1 }] },
+      { id: 'ec01001', name: 'Датчик температуры воздуха проводной', price: 1190, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'TC', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01001.jpg' },
+      { id: 'ec01002', name: 'Датчик температуры воздуха проводной, RS485', price: 2790, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01002.jpg' },
+      { id: 'ec01003', name: 'Датчик температуры проводной в гильзе', price: 1390, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'TC', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01003.jpg' },
+      { id: 'ec01004', name: 'Датчик температуры проводной в гильзе, RS485', price: 2990, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01004.jpg' },
+      { id: 'ec01005', name: 'Беспроводной датчик температуры воздуха', price: 3190, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01005.jpg' },
+      { id: 'ec01041', name: 'Беспроводной датчик температуры, LoRa', price: 4290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'LORA', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01041.jpg' },
+      { id: 'ec01064', name: 'Беспроводной датчик температуры с гильзой, LoRa', price: 4590, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'LORA', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01064.jpg' },
+      { id: 'ec01042', name: 'Адаптер OpenTherm, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01042.jpg', dinModules: 2.2 },
+      { id: 'ec01045', name: 'Адаптер E-Bus, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01045.jpg', dinModules: 2.2 },
+      { id: 'ec01058', name: 'Адаптер Navien, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01058.jpg', dinModules: 2.2 },
+      { id: 'ec01095', name: 'Адаптер BSB, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01095.jpg', dinModules: 2.2 },
+      { id: 'ec01093', name: 'Адаптер Arderia, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01093.jpg', dinModules: 2.2 },
+      { id: 'ec01094', name: 'Адаптер Rinnai, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01094.jpg', dinModules: 2.2 },
+      { id: 'ec01092', name: 'Адаптер Lemax, RS485', price: 3590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01092.jpg', dinModules: 2.2 },
+      { id: 'ec01097', name: 'Адаптер ШИМ, RS485', price: 5590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01097.jpg', dinModules: 2.2 },
+      { id: 'ec01098', name: 'Адаптер 0-10В, RS485', price: 5590, category: 'adapter', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01098.jpg', dinModules: 2.2 },
+      { id: 'ec01025', name: 'Блок расширения на 10 реле проводной, RS485', price: 9990, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: 'RELAY', amount: 10 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01025.jpg', dinModules: 9 },
+      { id: 'ec01033', name: 'Разветвитель датчиков/устройств, RS485', price: 700, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: 'DOP', amount: 8 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01033.jpg' },
+      { id: 'ec01060', name: 'Блок управления смесительными контурами, RS485', price: 13990, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: 'MIXER', amount: 4 }, { type: 'TS', amount: 4 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01060.jpg', dinModules: 9 },
+      { id: 'ec01101', name: 'Блок смесительный пропорциональный 0-10В RS485', price: 14900, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01101.jpg', dinModules: 9 },
+      { id: 'ec01055', name: 'Разветвитель адресный для контактных датчиков, RS485', price: 1990, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: 'CONTACT', amount: 8 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01055.jpg' },
+      { id: 'ec01096', name: 'Адаптер для беспроводных датчиков LoRa, DIN', price: 2490, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: 'LORA', amount: 32 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01096.jpg', dinModules: 2.2 },
+      { id: 'ec01090', name: 'Блок измерительный на 8 каналов, RS485', price: 14900, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, providesPort: [{ type: '123', amount: 8 }], image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01090.jpg', dinModules: 9 },
+      { id: 'ec01099', name: 'Сервопривод ectoControl нормально-закрытый, 230В', price: 2690, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01099.jpg' },
+      { id: 'ec01039', name: 'Адаптер питания 14В, 2А', price: 950, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01039.jpg' },
+      { id: 'ec01011', name: 'Провод для подключения котла', price: 290, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01011.jpg' },
+      { id: 'ec01091', name: 'Термостат, комнатный регулятор проводной RS485', price: 6990, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01091.jpg' },
+      { id: 'ec01080', name: 'Термостат, комнатный регулятор беспроводной, LoRa', price: 6990, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'LORA', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01080.jpg' },
+      { id: 'ec01010', name: 'Датчик давления (манометр) проводной', price: 3590, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 2 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01010.jpg' },
+      { id: 'ec01008', name: 'Датчик утечки природного газа проводной', price: 2590, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01008.jpg' },
+      { id: 'ec01068', name: 'Беспроводной извещатель угарного газа CO', price: 3590, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01068.jpg' },
+      { id: 'ec01015', name: 'Датчик дыма проводной', price: 1290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01015.jpg' },
+      { id: 'ec01017', name: 'Беспроводной датчик дыма', price: 3190, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01017.jpg' },
+      { id: 'ec01006', name: 'Датчик протечки воды проводной', price: 1290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01006.jpg' },
+      { id: 'ec01007', name: 'Беспроводной датчик протечки воды', price: 3190, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01007.jpg' },
+      { id: 'ec01056', name: 'Беспроводной датчик протечки воды LoRa', price: 4290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'LORA', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01056.jpg' },
+      { id: 'ec01013', name: 'Датчик движения проводной', price: 1290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01013.jpg' },
+      { id: 'ec01014', name: 'Беспроводной датчик движения', price: 3190, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01014.jpg' },
+      { id: 'ec01012', name: 'Датчик открытия двери/окна проводной', price: 490, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01012.jpg' },
+      { id: 'ec01043', name: 'Беспроводной датчик открытия двери/окна', price: 2690, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01043.jpg' },
+      { id: 'ec01016', name: 'Свето-звуковой оповещатель проводной', price: 990, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: '123', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01016.jpg' },
+      { id: 'ec01016-1', name: 'Свето-звуковой оповещатель комбинированный', price: 1590, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: '123', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01016-1.jpg' },
+      { id: 'ec01018', name: 'Микрофон проводной', price: 950, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'JACK', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01018.jpg' },
+      { id: 'ec01019', name: 'Беспроводной брелок режима охраны', price: 2190, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01019.jpg' },
+      { id: 'ec01020', name: 'Ключ Touch Memory (считыватель и 3 ключа)', price: 990, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01020.jpg' },
+      { id: 'ec01021', name: 'Блок управления 2-мя розетками, RS485', price: 3290, category: 'expansion', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01021.jpg' },
+      { id: 'ec01022', name: 'Беспроводная розетка 16А', price: 3590, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01022.jpg' },
+      { id: 'ec01023', name: 'Контактор для перем. тока, 4кВт (18А)', price: 990, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RELAY', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01023.jpg', dinModules: 2.6 },
+      { id: 'ec01024', name: 'Контактор для перем. Тока, 7кВт (32А)', price: 1790, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RELAY', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01024.jpg', dinModules: 2.6 },
+      { id: 'ec01074', name: 'Счетчик электроэнергии 1-фазный CHINT', price: 4290, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01074.jpg', dinModules: 2.2 },
+      { id: 'ec01075', name: 'Счетчик электроэнергии 3-фазный CHINT', price: 7490, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01075.jpg', dinModules: 4 },
+      { id: 'ec01026', name: 'Датчик наличия сети 220В проводной', price: 1290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01026.jpg' },
+      { id: 'ec01027', name: 'Выносная GSM антенна проводная', price: 390, category: 'other', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'SMA', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01027.jpg' },
+      { id: 'ec01028', name: 'Усиленный аккумулятор, 12В, 7 Ач', price: 1690, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01028.jpg' },
+      { id: 'ec01029', name: 'Датчик уровня жидкости проводной', price: 1590, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'CONTACT', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01029.jpg' },
+      { id: 'ec01030', name: 'Датчик влажности воздуха проводной, RS485', price: 2990, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'DOP', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01030.jpg' },
+      { id: 'ec01054', name: 'Датчик влажности воздуха беспроводной', price: 3290, category: 'sensor', nomenclatureCategory: 'Товары ectoControl', consumesPort: { type: 'RADIO', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01054.jpg' },
+      { id: 'ec01062', name: 'Коннектор 4P4C (RJ11), 10шт', price: 50, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01062.jpg' },
+      { id: 'ec01031', name: 'Батарейка (запасная) для датчиков', price: 260, category: 'other', nomenclatureCategory: 'Товары ectoControl', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01031.jpg' },
+      { id: 'ec01063', name: 'Сетевой адаптер MeanWell 14В 1.5А DIN', price: 2500, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01063.jpg', dinModules: 2.2 },
+      { id: 'ec01113', name: 'Шаровой кран 1", 12В, Neptun Click SE Bugatti с электроприводом', price: 15600, category: 'other', nomenclatureCategory: 'Расходники', consumesPort: { type: 'RELAY', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01113.jpg' },
+      { id: 'ec01111', name: 'Шаровой кран 1/2", 12В, Neptun Click SE Bugatti с электроприводом', price: 12000, category: 'other', nomenclatureCategory: 'Расходники', consumesPort: { type: 'RELAY', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01111.jpg' },
+      { id: 'ec01112', name: 'Шаровой кран 3/4", 12В, Neptun Click SE Bugatti с электроприводом', price: 12500, category: 'other', nomenclatureCategory: 'Расходники', consumesPort: { type: 'RELAY', amount: 1 }, image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01112.jpg' },
+      { id: 'ec01061', name: 'Промежуточное реле Shenler', price: 1880, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/ec01061.jpg', consumesPort: { type: 'RELAY', amount: 0 }, dinModules: 1 },
+      { id: 'PR100080', name: 'Программируемое реле ОВЕН ПР-100 4 выхода/8 входов', price: 9490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/PR100080.jpg', dinModules: 5 },
+      { id: '3941071', name: 'Евровилка угловая с ушком белая 16А', price: 140, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/3941071.jpg' },
+      { id: '859086', name: 'Розетка накладная 220В (для питания контроллера)', price: 265, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/859086.jpg' },
+      { id: '9814119', name: 'Контактор модульный 16А 1п 220В 2НО', price: 2490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/9814119.jpg', dinModules: 1 },
+      { id: '9880147', name: 'Кнопка управления, без подсветки, 1NO (черная)', price: 481, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/9880147.jpg' },
+      { id: '9355978', name: 'Переключатель с фиксацией, 2 положения 0-1, 1NO', price: 690, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/9355978.jpg' },
+      { id: '8027098', name: 'Переключатель с фиксацией, 3 положения 1-0-2, 2NO', price: 790, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/8027098.jpg' },
+      { id: 'TPS116', name: 'Трехпозиционный переключатель EKF Proxima 1P 16А', price: 1490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/TPS116.jpg', dinModules: 1 },
+      { id: 'mdb-47', name: 'Кнопка модульная КМ-47 (серая) EKF PROxima', price: 1530, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/mdb-47.jpg', dinModules: 1 },
+      { id: 'mdla-47', name: 'Лампа EKF Proxima сигнальная, ЛС-47 0.5А 20IP', price: 490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/mdla-47.jpg', dinModules: 0.5 },
+      { id: '8258314', name: 'Лампа сигнальная, 220В', price: 490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/8258314.jpg' },
+      { id: '47094328', name: 'Индикатор напряжения, 220В (вольтметр)', price: 890, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/47094328.jpg', dinModules: 0 },
+      { id: '17255526', name: 'Коммутационный шкаф IP65 (300*400*170)', price: 6690, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/17255526.jpg' },
+      { id: '17256234', name: 'Коммутационный шкаф IP65 (500*400*175)', price: 11890, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/17256234.jpg' },
+      { id: '17256174', name: 'Коммутационный шкаф IP65 (600*400*200)', price: 14740, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/17256174.jpg' },
+      { id: '17258634', name: 'Коммутационный шкаф IP65 (500*700*250)', price: 26590, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/17258634.jpg' },
+      { id: '31982196', name: 'Коммутационный щит Tekfor, навесной 54 модуля IP65 (прозр. дверца)', price: 15890, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/31982196.jpg' },
+      { id: '26457334', name: 'Сервопривод для смесительных клапанов 220V 3-ходовой Rommer', price: 7890, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/26457334.jpg' },
+      { id: 'PRT-100-1,6', name: 'Преобразователь давления 4…20мА', price: 7460, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/PRT-100-1,6.jpg' },
+      { id: '31425189', name: 'Клапан электромагнитный (соленоидный) G 1/2', price: 4250, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/31425189.jpg' },
+      { id: '1419515-20', name: 'Проводной датчик протечки Neptun', price: 2690, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/1419515-20.jpg' },
+      { id: '9714494', name: 'Розетка на DIN-рейку 220В с заземлением', price: 560, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/9714494.jpg', dinModules: 3 },
+      { id: '5520076', name: 'Устройство пожаротушения ЭТАЛОН ЩИТ-100', price: 4490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/5520076.jpg', dinModules: 1 },
+      { id: '3784384', name: 'Авт-кий выключатель однополюсный 10А, 4,5кА', price: 690, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/3784384.jpg', dinModules: 1 },
+      { id: '9345557', name: 'Шина N/PE', price: 176, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/9345557.jpg', dinModules: 0.5 },
+      { id: '1010012', name: 'Комплект клеммников на DIN-рейку Phoenix Contact', price: 1990, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/1010012.jpg', dinModules: 8 },
+      { id: '68108944', name: 'Комплект материалов для сборки и монтажа', price: 2490, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/68108944.jpg', dinModules: 0 },
+      { id: '89595130', name: 'Блок управления диодной подсветкой + RGBW-лента', price: 4990, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/89595130.jpg', dinModules: 2.2 },
+      { id: '34897896', name: 'Датчик температуры для теплого пола (NTC 10 кОм)', price: 1390, category: 'other', nomenclatureCategory: 'Расходники', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'm17255526', name: 'Монтаж, сборка, настройка шкафа автоматики (300*400*170)', price: 47970, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'm17256234', name: 'Монтаж, сборка, настройка шкафа автоматики (500*400*175)', price: 63460, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'm17256174', name: 'Монтаж, сборка, настройка шкафа автоматики (600*400*200)', price: 73950, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'm17258634', name: 'Монтаж, сборка, настройка шкафа автоматики (500*700*250)', price: 88440, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'm31982196', name: 'Монтаж, сборка, настройка щита автоматики Tekfor.', price: 81950, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r17255526', name: 'Сборка, настройка шкафа автоматики (300*400*170)', price: 34980, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r17256234', name: 'Сборка, настройка шкафа автоматики (500*400*175)', price: 48470, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r17256174', name: 'Сборка, настройка шкафа автоматики (600*400*200)', price: 56960, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r17258634', name: 'Сборка, настройка шкафа автоматики (500*700*250)', price: 70450, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r31982196', name: 'Сборка, настройка щита автоматики Tekfor.', price: 61960, category: 'other', nomenclatureCategory: 'Работы', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      // --- РАБОТЫ ДЛЯ АРТИКУЛОВ ---
+      { id: 'r26457334', name: 'Прокладка кабеля, монтаж, подключение сервопривода', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: '26457334', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01099', name: 'Прокладка кабеля, монтаж, подключение сервопривода', price: 1690, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01099', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01027', name: 'Монтаж, подключение, проверка связи антенны', price: 390, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01027', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01033', name: 'Монтаж, подключение разветвителя', price: 690, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01033', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01030', name: 'Прокладка кабеля, монтаж, подключение датчика влажности', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01030', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01054', name: 'Монтаж, подключение, программирование датчика влажности воздуха', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01054', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01001', name: 'Прокладка кабеля, монтаж, подключение датчика температуры', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01001', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01002', name: 'Прокладка кабеля, монтаж, подключение датчика температуры', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01002', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01003', name: 'Прокладка кабеля, монтаж, подключение датчика температуры', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01003', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01004', name: 'Прокладка кабеля, монтаж, подключение датчика температуры', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01004', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01005', name: 'Монтаж, подключение, программирование датчика температуры', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01005', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01041', name: 'Монтаж, подключение, программирование датчика температуры', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01041', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01080', name: 'Монтаж, подключение, программирование термостата', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01080', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01064', name: 'Монтаж, подключение, программирование датчика температуры', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01064', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01096', name: 'Монтаж, подключение, программирование адаптера', price: 1190, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01096', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01011', name: 'Прокладка кабеля, подключение котла/насоса к системе', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01011', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01058', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01058', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01042', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01042', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01045', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01045', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01093', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01093', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01094', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01094', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01092', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01092', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01098', name: 'Прокладка кабеля, монтаж, подключение, наладка котла и адаптера', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01098', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01008', name: 'Прокладка кабеля, монтаж, подключение датчика утечки газа', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01008', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01022', name: 'Монтаж, подключение, программирование беспроводной розетки', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01022', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01010', name: 'Установка, прокладка кабеля, подключение манометра', price: 3990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01010', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rPrT-100-1,6', name: 'Установка, прокладка кабеля, подключение преобразователя', price: 3990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'PRT-100-1,6', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r31425189', name: 'Прокладка кабеля, подключение клапана (без врезки)', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: '31425189', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01013', name: 'Прокладка кабеля, монтаж, подключение датчика движения', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01013', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01012', name: 'Прокладка кабеля, монтаж, подключение датчика открытия двери', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01012', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01014', name: 'Монтаж, подключение, программирование датчика движения', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01014', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01043', name: 'Монтаж, подключение, программирование датчика открытия двери', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01043', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01016-1', name: 'Прокладка кабеля, монтаж, подключение сирены', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01016-1', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01019', name: 'Подключение, настройка брелока', price: 560, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01019', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01020', name: 'Прокладка кабеля, монтаж, подключение считывателя', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01020', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01068', name: 'Прокладка кабеля, монтаж, подключение датчика угарного газа (СО)', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01068', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01017', name: 'Монтаж, подключение, программирование датчика дыма', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01017', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01015', name: 'Прокладка кабеля, монтаж, подключение датчика дыма', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01015', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01007', name: 'Монтаж, подключение, программирование датчика протечки воды', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01007', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01056', name: 'Монтаж, подключение, программирование датчика протечки воды', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01056', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01006', name: 'Прокладка кабеля, монтаж, подключение датчика протечки воды', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01006', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'r1419515-20', name: 'Прокладка кабеля, монтаж, подключение датчика протечки воды', price: 2490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: '1419515-20', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01111', name: 'Прокладка кабеля, подключение крана (без врезки)', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01111', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01112', name: 'Прокладка кабеля, подключение крана (без врезки)', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01112', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01113', name: 'Прокладка кабеля, подключение крана (без врезки)', price: 1490, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01113', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01029', name: 'Монтаж, подключение, прокладка кабеля', price: 3190, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01029', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01074', name: 'Прокладка кабеля, монтаж, подключение счетчика', price: 3890, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01074', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01075', name: 'Прокладка кабеля, монтаж, подключение счетчика', price: 5990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01075', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01026', name: 'Прокладка кабеля, монтаж, подключение датчика наличия сети', price: 2190, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01026', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+      { id: 'rec01021', name: 'Прокладка кабеля, монтаж, подключение блока управления', price: 2990, category: 'other', nomenclatureCategory: 'Работы', linkedHardwareId: 'ec01021', image: 'https://raw.githubusercontent.com/postrigli/Montazh2/main/images_resized/rabota.png' },
+    ];
+
+    const findProduct = (id) => PRODUCTS.find((p) => p.id === id);
+
+    const calculateCart = (state) => {
+      const cart = new Map();
+      const addItem = (id, qty = 1, isManual = false) => {
+        if (qty <= 0) return;
+        const p = findProduct(id);
+        if (!p) return;
+        const current = cart.get(id);
+        if (current) current.quantity += qty;
+        else cart.set(id, { ...p, quantity: qty, isManual });
+      };
+
+      const usage = { RELAY: 0, CONTACT: 0, TC: 0, DOP: 0, RADIO: 0, LORA: 0, MIXER: 0, TS: 0, '123': 0 };
+      const available = { RELAY: 3, CONTACT: 5, TC: 3, DOP: 1, RADIO: 32, LORA: 0, MIXER: 0, TS: 0, '123': 1 };
+
+      addItem('ec01v40', 1);
+
+      const boilerCount = state.boilers.filter(b => b.brand).length;
+      state.boilers.forEach((b) => {
+        if (b.type === ConnectionType.RELAY || b.type === ConnectionType.CONTACTOR) {
+          usage.RELAY += 1;
+          addItem('ec01011', 1);
+        } else if (b.type) {
+          usage.DOP += 1;
+          const adapterMap = { [ConnectionType.OPENTHERM]: 'ec01042', [ConnectionType.EBUS]: 'ec01045', [ConnectionType.NAVIEN]: 'ec01058', [ConnectionType.ARDERIA]: 'ec01093', [ConnectionType.BSB]: 'ec01095', [ConnectionType.RINNAI]: 'ec01094', [ConnectionType.LEMAX]: 'ec01092' };
+          if (adapterMap[b.type]) addItem(adapterMap[b.type], 1);
+        }
+      });
+
+      if (boilerCount > 1) { usage.TC += 1; addItem('ec01003', 1); }
+      if (state.outdoorSensor) { usage.DOP += 1; addItem('ec01004', 1); }
+      usage.RELAY += state.heatingPumps;
+      if (state.boilerPump) { usage.RELAY += 1; usage.TC += 1; addItem('ec01003', 1); }
+      if (state.recirculationPump) usage.RELAY += 1;
+      
+      usage.MIXER += state.mixingValves;
+      usage.TS += state.mixingValves; 
+      addItem('ec01003', state.mixingValves);
+
+      if (!state.clientHasServos && state.mixingValves > 0) {
+        addItem('26457334', state.mixingValves);
+      }
+
+      addItem('ec01099', state.manifoldServos);
+      usage.RELAY += state.zones;
+      usage.RELAY += state.zonesWithTwoSources;
+      
+      addItem('ec01002', state.wiredSensors); usage.DOP += state.wiredSensors;
+      addItem('ec01041', state.wirelessSensors); usage.LORA += state.wirelessSensors;
+      addItem('ec01091', state.wiredThermostats); usage.DOP += state.wiredThermostats;
+      addItem('ec01080', state.wirelessThermostats); usage.LORA += state.wirelessThermostats;
+      
+      const floorA = Math.min(state.floorSensors, state.wiredThermostats);
+      const floorB = state.floorSensors - floorA;
+      if (floorA > 0) addItem('34897896', floorA);
+      if (floorB > 0) { addItem('ec01004', floorB); usage.DOP += floorB; }
+
+      usage.CONTACT += state.gasSensors; addItem('ec01008', state.gasSensors);
+      usage.RADIO += state.coSensors; addItem('ec01068', state.coSensors);
+      usage.CONTACT += state.pressureSensors * 2; addItem('ec01010', state.pressureSensors);
+      
+      if (state.analogPressureSensors > 0) {
+        usage['123'] += state.analogPressureSensors;
+        addItem('PRT-100-1,6', state.analogPressureSensors);
+      }
+
+      usage.CONTACT += state.wiredSmokeSensors; addItem('ec01015', state.wiredSmokeSensors);
+      usage.RADIO += state.wirelessSmokeSensors; addItem('ec01017', state.wirelessSmokeSensors);
+      
+      addItem('ec01013', state.guardWired); usage.CONTACT += state.guardWired;
+      addItem('ec01014', state.guardWireless); usage.RADIO += state.guardWireless;
+      addItem('ec01016-1', state.guardSiren); usage.RELAY += state.guardSiren;
+      addItem('ec01019', state.guardKeychain); usage.RADIO += state.guardKeychain;
+
+      usage.CONTACT += state.wiredLeakSensors; addItem('ec01006', state.wiredLeakSensors);
+      usage.RADIO += state.wirelessLeakSensors; addItem('ec01007', state.wirelessLeakSensors);
+      usage.LORA += state.wirelessLeakSensorsLora; addItem('ec01056', state.wirelessLeakSensorsLora);
+
+      const totalNeptun = state.neptun12 + state.neptun34 + state.neptun1;
+      if (totalNeptun > 0) {
+        addItem('ec01111', state.neptun12); usage.RELAY += state.neptun12;
+        addItem('ec01112', state.neptun34); usage.RELAY += state.neptun34;
+        addItem('ec01113', state.neptun1); usage.RELAY += state.neptun1;
+        if (state.cabinetBrand === 'Plastim') {
+          addItem('ec01061', totalNeptun); addItem('8027098', totalNeptun); addItem('8258314', totalNeptun);
+        } else {
+          addItem('ec01061', totalNeptun); addItem('TPS116', totalNeptun); addItem('mdla-47', totalNeptun);
+        }
+      }
+
+      const totalPumpSets = state.heatingPumps + (state.boilerPump ? 1 : 0) + (state.recirculationPump ? 1 : 0);
+      if (totalPumpSets > 0) {
+        if (state.cabinetBrand === 'Plastim') {
+           addItem('ec01061', totalPumpSets); addItem('8027098', totalPumpSets); addItem('8258314', totalPumpSets);
+        } else {
+           addItem('ec01061', totalPumpSets); addItem('TPS116', totalPumpSets); addItem('mdla-47', totalPumpSets);
+        }
+      }
+
+      if (state.autoPressure) {
+        addItem('ec01061', 1); addItem('ec01010', 1); addItem('PR100080', 1); addItem('31425189', 1);
+        if (state.cabinetBrand === 'Plastim') {
+          addItem('9880147', 2); addItem('8258314', 1);
+        } else {
+          addItem('mdb-47', 2); addItem('mdla-47', 1);
+        }
+      }
+
+      state.manualItems.forEach(item => addItem(item.productId, item.quantity, true));
+
+      while (usage['123'] > available['123']) { addItem('ec01090', 1); available['123'] += 8; usage.DOP += 1; }
+      if (usage.LORA > available.LORA) {
+        const adapters = Math.ceil((usage.LORA - available.LORA) / 32);
+        available.LORA += adapters * 32; usage.DOP += adapters; addItem('ec01096', adapters);
+      }
+      if (usage.TS > available.TS) {
+        const blocks = Math.ceil((usage.TS - available.TS) / 4);
+        available.TS += blocks * 4; available.MIXER += blocks * 4; usage.DOP += blocks; addItem('ec01060', blocks);
+      }
+      while (usage.RELAY > available.RELAY) { addItem('ec01025', 1); available.RELAY += 10; usage.DOP += 1; }
+      while (usage.CONTACT > available.CONTACT) { addItem('ec01055', 1); available.CONTACT += 8; usage.DOP += 1; }
+      if (usage.TC > available.TC) {
+        let excess = usage.TC - available.TC;
+        const item003 = cart.get('ec01003');
+        if (item003 && item003.quantity > state.mixingValves && excess > 0) {
+          const swappable = item003.quantity - state.mixingValves;
+          const swap = Math.min(swappable, excess);
+          item003.quantity -= swap; if(item003.quantity === 0) cart.delete('ec01003');
+          addItem('ec01004', swap); usage.TC -= swap; usage.DOP += swap; excess -= swap;
+        }
+      }
+      while (usage.DOP > available.DOP) { addItem('ec01033', 1); available.DOP += 8; usage.DOP += 1; }
+
+      const logicSum = Math.max(state.mixingValves, state.heatingPumps) + boilerCount + (state.boilerPump ? 1 : 0) + state.zones;
+      const baseQty = logicSum >= 39 ? 3 : (logicSum >= 20 ? 2 : 1);
+      const baseItem = cart.get('ec01v40');
+      if (baseItem) baseItem.quantity = baseQty;
+
+      // --- CABINET SELECTION LOGIC ---
+      const equipmentDIN = Array.from(cart.values()).reduce((sum, item) => sum + (item.dinModules ? item.dinModules * item.quantity : 0), 0);
+      const overhead = state.cabinetBrand === 'Plastim' ? 16.7 : 18.9;
+      let decisionDIN = equipmentDIN + overhead;
+      let cabQty = 1;
+      let cabId = '';
+      const onObj = state.installMode === 'На объекте';
+
+      if (state.cabinetBrand === 'Plastim') {
+        if (decisionDIN >= 169) { cabQty = 3; decisionDIN /= 3; }
+        else if (decisionDIN >= 85) { cabQty = 2; decisionDIN /= 2; }
+        if (decisionDIN < 30) cabId = '17255526';
+        else if (decisionDIN < 45) cabId = '17256234';
+        else if (decisionDIN < 60) cabId = '17256174';
+        else cabId = '17258634';
+        if (cabId) {
+          addItem(cabId, cabQty);
+          addItem('9714494', cabQty); addItem('ec01063', cabQty); addItem('5520076', cabQty); 
+          addItem('3784384', cabQty); addItem('47094328', cabQty); addItem('9345557', cabQty * 3); 
+          addItem('1010012', cabQty); addItem('68108944', cabQty);
+          if (state.mixingValves > 0) addItem('9355978', cabQty);
+          addItem((onObj ? 'm' : 'r') + cabId, cabQty);
+        }
+      } else {
+        cabQty = Math.ceil(decisionDIN / 54);
+        addItem('31982196', cabQty);
+        addItem('9714494', cabQty); addItem('ec01063', cabQty * 2); addItem('5520076', cabQty);
+        addItem('3784384', cabQty * 2); addItem('9345557', cabQty); addItem('1010012', cabQty); addItem('68108944', cabQty);
+        if (state.mixingValves > 0) addItem('3784384', cabQty);
+        addItem((onObj ? 'm' : 'r') + '31982196', cabQty);
+      }
+
+      if (onObj) {
+        const currentItemsInCart = Array.from(cart.values());
+        currentItemsInCart.forEach(cartItem => {
+          const relatedWork = PRODUCTS.find(p => p.linkedHardwareId === cartItem.id);
+          if (relatedWork) addItem(relatedWork.id, cartItem.quantity);
+        });
+      }
+
+      const finalItems = Array.from(cart.values()).map(item => {
+          let calcPrice = item.price;
+          const isEcto = item.nomenclatureCategory === 'Товары ectoControl';
+          const isConsumable = item.nomenclatureCategory === 'Расходники';
+          const isWork = item.nomenclatureCategory === 'Работы';
+          if (isEcto) calcPrice *= (1 - (state.equipmentDiscount / 100));
+          else if (isConsumable) { if (state.withVAT) calcPrice *= 1.22; }
+          else if (isWork) { calcPrice *= (1 - (state.workDiscount / 100)); if (state.withVAT) calcPrice *= 1.22; }
+          return { ...item, price: Math.floor(calcPrice) };
+      });
+
+      return finalItems.sort((a, b) => {
+          const cabinetIds = ['17255526', '17256234', '17256174', '17258634', '31982196'];
+          const getPrio = (item) => {
+              if (item.id === 'ec01v40') return 0;
+              if (item.nomenclatureCategory === 'Товары ectoControl') return cabinetIds.includes(item.id) ? 2 : 1;
+              if (item.nomenclatureCategory === 'Расходники') return 3;
+              if (item.nomenclatureCategory === 'Работы') return 4;
+              return 5;
+          };
+          return getPrio(a) - getPrio(b);
+      });
+    };
+
+    const Counter = ({ value, onChange, min = 0, max = 100 }) => (
+      <div className="flex items-center space-x-3">
+        <button className="w-8 h-8 flex items-center justify-center border border-gray-200 rounded-full hover:bg-gray-50 bg-white text-ecto-dark font-medium shadow-sm transition-colors" onClick={() => onChange(Math.max(min, value - 1))}>-</button>
+        <span className="w-12 text-center font-bold text-lg text-ecto-dark select-none">{value}</span>
+        <button className="w-8 h-8 flex items-center justify-center border border-gray-200 rounded-full hover:bg-gray-50 bg-white text-ecto-dark font-medium shadow-sm transition-colors" onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+      </div>
+    );
+
+    const BoilerSection = ({ boilers, outdoorSensor, onUpdate }) => {
+      const handleUpdateBoiler = (index, field, value) => {
+        const newBoilers = [...boilers];
+        newBoilers[index] = { ...newBoilers[index], [field]: value };
+        if (field === 'brand') newBoilers[index].model = '';
+        if (field === 'model') {
+           const brandObj = BOILER_BRANDS.find(b => b.name === newBoilers[index].brand);
+           const modelObj = brandObj?.models.find(m => m.name === value);
+           if (modelObj) newBoilers[index].type = modelObj.connectionType;
+        }
+        onUpdate({ boilers: newBoilers });
+      };
+
+      return (
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <h3 className="text-xl font-bold uppercase mb-6 text-ecto-dark">Источник тепла</h3>
+          <div className="space-y-6">
+            {boilers.map((boiler, index) => (
+                <div key={boiler.id} className="bg-gray-50 p-6 rounded-xl border border-gray-100 transition-all hover:shadow-md">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs font-bold text-ecto-lightgray mb-2">Марка</label>
+                      <select className="w-full border-b border-gray-300 bg-transparent py-2 focus:outline-none focus:border-ecto-gold transition-colors text-ecto-dark font-medium" value={boiler.brand} onChange={(e) => handleUpdateBoiler(index, 'brand', e.target.value)}>
+                        <option value="">Выберите марку</option>
+                        {BOILER_BRANDS.map((b, idx) => (
+                          <option key={`${b.name}-${idx}`} value={b.name} disabled={b.models.length === 0}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-ecto-lightgray mb-2">Модель</label>
+                      <select className="w-full border-b border-gray-300 bg-transparent py-2 focus:outline-none focus:border-ecto-gold disabled:opacity-50 transition-colors text-ecto-dark font-medium" value={boiler.model} onChange={(e) => handleUpdateBoiler(index, 'model', e.target.value)} disabled={!boiler.brand}>
+                        <option value="">Выберите модель</option>
+                        {(BOILER_BRANDS.find(b => b.name === boiler.brand)?.models || []).map(m => (
+                          <option key={m.name} value={m.name}>{m.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {index > 0 && <button onClick={() => onUpdate({ boilers: boilers.filter((_, i) => i !== index) })} className="text-red-500 text-xs mt-4 hover:underline font-medium">Удалить котел</button>}
+                </div>
+            ))}
+            {boilers.length < 5 && (
+              <button onClick={() => onUpdate({ boilers: [...boilers, { brand: '', model: '', id: Date.now().toString() }] })} className="flex items-center text-sm font-bold text-ecto-blue hover:text-ecto-gold transition-colors mt-2">
+                <div className="w-6 h-6 border-2 border-current flex items-center justify-center mr-2 rounded-full text-lg leading-none pb-0.5">+</div>ДОБАВИТЬ КОТЕЛ
+              </button>
+            )}
+          </div>
+          <div className="mt-8 pt-6 border-t border-gray-100">
+            <label className="flex items-center cursor-pointer group">
+              <div className={`w-6 h-6 border-2 border-gray-300 rounded flex items-center justify-center mr-3 transition-colors group-hover:border-ecto-gold ${outdoorSensor ? 'bg-ecto-gold border-ecto-gold text-white' : 'bg-white'}`}>
+                {outdoorSensor && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>}
+              </div>
+              <input type="checkbox" className="hidden" checked={outdoorSensor} onChange={(e) => onUpdate({ outdoorSensor: e.target.checked })} />
+              <span className="font-medium text-ecto-dark group-hover:text-ecto-gold transition-colors">Добавить датчик для улицы (ПЗА)</span>
+            </label>
+          </div>
+        </div>
+      );
+    };
+
+    const BoilerRoom = ({ state, onUpdate }) => (
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <h3 className="text-xl font-bold uppercase mb-6 text-ecto-dark">Оборудование котельной</h3>
+          <div className="space-y-8">
+            <div className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+              <label className="font-medium text-ecto-dark max-w-[70%]">Количество насосов отопления<br/><span className="text-sm font-normal text-ecto-lightgray">(кроме бойлера)</span></label>
+              <Counter value={state.heatingPumps} onChange={(v) => onUpdate({ heatingPumps: v })} max={64} />
+            </div>
+            <div className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+              <label className="font-medium text-ecto-dark">Насос загрузки бойлера</label>
+              <label className="cursor-pointer">
+                <div className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 ease-in-out ${state.boilerPump ? 'bg-ecto-gold' : 'bg-gray-200'}`}><div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ease-in-out ${state.boilerPump ? 'translate-x-6' : ''}`}></div></div>
+                <input type="checkbox" className="hidden" checked={state.boilerPump} onChange={(e) => onUpdate({ boilerPump: e.target.checked })} />
+              </label>
+            </div>
+            <div className="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+              <label className="font-medium text-ecto-dark">Насос рециркуляции</label>
+              <label className="cursor-pointer">
+                <div className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 ease-in-out ${state.recirculationPump ? 'bg-ecto-gold' : 'bg-gray-200'}`}><div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ease-in-out ${state.recirculationPump ? 'translate-x-6' : ''}`}></div></div>
+                <input type="checkbox" className="hidden" checked={state.recirculationPump} onChange={(e) => onUpdate({ recirculationPump: e.target.checked })} />
+              </label>
+            </div>
+            <div className="flex flex-col gap-2 py-2 border-b border-gray-50 last:border-0">
+              <div className="flex justify-between items-center">
+                <label className="font-medium text-ecto-dark max-w-[70%]">Количество сервоприводов на<br/>3-ходовых клапанах</label>
+                <Counter value={state.mixingValves} onChange={(v) => onUpdate({ mixingValves: v })} max={64} />
+              </div>
+              <label className="flex items-center cursor-pointer group mt-1">
+                <div className={`w-5 h-5 border-2 border-gray-300 rounded flex items-center justify-center mr-2 transition-colors ${state.clientHasServos ? 'bg-ecto-gold border-ecto-gold text-white' : 'bg-white'}`}>
+                  {state.clientHasServos && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>}
+                </div>
+                <input type="checkbox" className="hidden" checked={state.clientHasServos} onChange={(e) => onUpdate({ clientHasServos: e.target.checked })} />
+                <span className="text-sm font-medium text-ecto-lightgray group-hover:text-ecto-gold transition-colors">У заказчика есть сервоприводы</span>
+              </label>
+            </div>
+          </div>
+        </div>
+    );
+
+    const Zoning = ({ state, onUpdate }) => (
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <h3 className="text-xl font-bold uppercase mb-6 text-ecto-dark">Зональное управление и датчики</h3>
+          <div className="space-y-8">
+            <div className="flex justify-between items-center py-2 border-b border-gray-50"><label className="font-medium text-ecto-dark max-w-[70%]">Сколько зон/помещений нужно управлять по отдельности</label><Counter value={state.zones} onChange={(v) => onUpdate({ zones: v })} max={64} /></div>
+            <div className="flex justify-between items-center py-2 border-b border-gray-50"><label className="font-medium text-ecto-dark max-w-[70%]">Сколько из них имеют одновременно<br/>два источника тепла: теплый пол и радиаторы</label><Counter value={state.zonesWithTwoSources} onChange={(v) => onUpdate({ zonesWithTwoSources: v })} max={state.zones} /></div>
+            <div className="flex justify-between items-center py-2 border-b border-gray-50"><label className="font-medium text-ecto-dark max-w-[70%]">Количество сервоприводов<br/>для коллектора/гребёнки</label><Counter value={state.manifoldServos} onChange={(v) => onUpdate({ manifoldServos: v })} max={64} /></div>
+            <div className="bg-gray-50 rounded-xl p-6">
+              <label className="font-bold block mb-6 text-center text-ecto-dark">Количество датчиков температуры воздуха</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 text-center">
+                 <div className="space-y-4">
+                   <h4 className="font-bold text-sm text-ecto-lightgray uppercase tracking-wider">Датчики</h4>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Проводной</span><Counter value={state.wiredSensors} onChange={(v) => onUpdate({ wiredSensors: v })} max={64} /></div>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Беспроводной LoRa</span><Counter value={state.wirelessSensors} onChange={(v) => onUpdate({ wirelessSensors: v })} max={64} /></div>
+                 </div>
+                 <div className="space-y-4">
+                   <h4 className="font-bold text-sm text-ecto-lightgray uppercase tracking-wider">Термостат</h4>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Проводной</span><Counter value={state.wiredThermostats} onChange={(v) => onUpdate({ wiredThermostats: v })} max={64} /></div>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Беспроводной</span><Counter value={state.wirelessThermostats} onChange={(v) => onUpdate({ wirelessThermostats: v })} max={64} /></div>
+                 </div>
+              </div>
+            </div>
+            <div className="flex justify-between items-center pt-4"><label className="font-medium text-ecto-dark max-w-[70%]">Кол-во датчиков в стяжке (температура поверхности пола)</label><Counter value={state.floorSensors} onChange={(v) => onUpdate({ floorSensors: v })} max={64} /></div>
+          </div>
+        </div>
+    );
+
+    const Safety = ({ state, onUpdate }) => (
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <h3 className="text-xl font-bold uppercase mb-6 text-ecto-dark">Безопасность</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 mb-8">
+            <div className="flex justify-between items-center p-4 bg-gray-50 rounded-xl"><label className="font-medium text-ecto-dark">Датчик утечки газа</label><Counter value={state.gasSensors} onChange={(v) => onUpdate({ gasSensors: v })} max={32} /></div>
+            <div className="flex justify-between items-center p-4 bg-gray-50 rounded-xl"><label className="font-medium text-ecto-dark">Датчик угарного газа</label><Counter value={state.coSensors} onChange={(v) => onUpdate({ coSensors: v })} max={32} /></div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-12">
+             <div className="space-y-4">
+                <label className="font-bold block text-sm text-ecto-lightgray uppercase tracking-wider">Пожарные датчики</label>
+                <div className="flex justify-between items-center py-2 border-b border-gray-50"><span className="text-sm font-medium">Проводной</span><Counter value={state.wiredSmokeSensors} onChange={(v) => onUpdate({ wiredSmokeSensors: v })} max={64} /></div>
+                <div className="flex justify-between items-center py-2 border-b border-gray-50"><span className="text-sm font-medium">Беспроводной</span><Counter value={state.wirelessSmokeSensors} onChange={(v) => onUpdate({ wirelessSmokeSensors: v })} max={64} /></div>
+             </div>
+             <div className="flex flex-col justify-start">
+                <label className="font-bold block mb-4 text-sm text-ecto-lightgray uppercase tracking-wider">Контроль давления</label>
+                <div className="flex justify-between items-center py-2 border-b border-gray-50"><span className="text-sm font-medium leading-tight">Контактный манометр</span><Counter value={state.pressureSensors} onChange={(v) => onUpdate({ pressureSensors: v })} max={32} /></div>
+                <div className="flex justify-between items-center py-2 border-b border-gray-50"><span className="text-sm font-medium leading-tight">Аналоговый датчик</span><Counter value={state.analogPressureSensors} onChange={(v) => onUpdate({ analogPressureSensors: v })} max={32} /></div>
+                <label className="flex items-center cursor-pointer group mt-4">
+                   <div className={`w-5 h-5 border-2 border-gray-300 rounded flex items-center justify-center mr-2 transition-colors ${state.autoPressure ? 'bg-ecto-gold border-ecto-gold text-white' : 'bg-white'}`}>
+                    {state.autoPressure && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>}
+                   </div>
+                   <input type="checkbox" className="hidden" checked={state.autoPressure} onChange={(e) => onUpdate({ autoPressure: e.target.checked })} />
+                   <span className="text-sm font-medium text-ecto-dark group-hover:text-ecto-gold transition-colors">Автоподпитка давления</span>
+                </label>
+             </div>
+          </div>
+          <div className="mt-10 pt-8 border-t border-gray-100">
+            <h4 className="font-bold block mb-6 text-ecto-dark uppercase text-sm">Охранные датчики</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+               <div className="space-y-4">
+                  <div className="flex justify-between items-center"><span className="text-sm font-medium">Датчик движения (пров)</span><Counter value={state.guardWired} onChange={(v) => onUpdate({ guardWired: v })} max={64} /></div>
+                  <div className="flex justify-between items-center"><span className="text-sm font-medium">Датчик движения (бесп)</span><Counter value={state.guardWireless} onChange={(v) => onUpdate({ guardWireless: v })} max={64} /></div>
+               </div>
+               <div className="space-y-4">
+                  <div className="flex justify-between items-center"><span className="text-sm font-medium">Сирена</span><Counter value={state.guardSiren} onChange={(v) => onUpdate({ guardSiren: v })} max={32} /></div>
+                  <div className="flex justify-between items-center"><span className="text-sm font-medium">Радиобрелок</span><Counter value={state.guardKeychain} onChange={(v) => onUpdate({ guardKeychain: v })} max={32} /></div>
+               </div>
+            </div>
+          </div>
+          <div className="mt-10 pt-8 border-t border-gray-100">
+            <label className="font-bold block mb-6 text-ecto-dark">Контроль протечки воды</label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                 <div className="space-y-4">
+                   <h4 className="font-bold text-xs uppercase text-ecto-lightgray tracking-wider">Датчики</h4>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Проводной</span><Counter value={state.wiredLeakSensors} onChange={(v) => onUpdate({ wiredLeakSensors: v })} max={64} /></div>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">Беспроводной</span><Counter value={state.wirelessLeakSensors} onChange={(v) => onUpdate({ wirelessLeakSensors: v })} max={64} /></div>
+                   <div className="flex justify-between items-center"><span className="text-sm font-medium">LoRa</span><Counter value={state.wirelessLeakSensorsLora} onChange={(v) => onUpdate({ wirelessLeakSensorsLora: v })} max={64} /></div>
+                 </div>
+                 <div className="col-span-2 space-y-4">
+                   <h4 className="font-bold text-xs uppercase text-ecto-lightgray tracking-wider text-center">Сервоприводы Neptun (врезка сантехником заказчика)</h4>
+                   <div className="flex flex-col sm:flex-row justify-around items-center gap-6 sm:gap-0 bg-gray-50 rounded-xl p-4">
+                      <div className="flex flex-col items-center"><span className="text-sm font-bold mb-2">1/2"</span><Counter value={state.neptun12} onChange={(v) => onUpdate({ neptun12: v })} max={32} /></div>
+                      <div className="flex flex-col items-center"><span className="text-sm font-bold mb-2">3/4"</span><Counter value={state.neptun34} onChange={(v) => onUpdate({ neptun34: v })} max={32} /></div>
+                      <div className="flex flex-col items-center"><span className="text-sm font-bold mb-2">1"</span><Counter value={state.neptun1} onChange={(v) => onUpdate({ neptun1: v })} max={32} /></div>
+                   </div>
+                 </div>
+            </div>
+          </div>
+        </div>
+    );
+
+    const VATDiscountSection = ({ state, onUpdate }) => (
+      <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+        <h3 className="text-xl font-bold uppercase mb-6 text-ecto-dark">НДС и Скидка</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="space-y-4">
+            <label className="flex items-center cursor-pointer group p-4 bg-gray-50 rounded-xl">
+               <div className={`w-6 h-6 border-2 border-gray-300 rounded flex items-center justify-center mr-3 transition-colors ${state.withVAT ? 'bg-ecto-gold border-ecto-gold text-white' : 'bg-white'}`}>
+                {state.withVAT && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>}
+               </div>
+               <input type="checkbox" className="hidden" checked={state.withVAT} onChange={(e) => onUpdate({ withVAT: e.target.checked })} />
+               <span className="font-bold text-ecto-dark">Считать с НДС (+22%)</span>
+            </label>
+          </div>
+          <div className="space-y-6">
+            <div>
+              <label className="block text-xs font-bold text-ecto-lightgray uppercase mb-2">Скидка на оборудование (%)</label>
+              <input 
+                type="number" 
+                min="-100" 
+                max="100" 
+                className="w-full border-b border-gray-300 bg-transparent py-2 focus:outline-none focus:border-ecto-gold transition-colors text-ecto-dark font-medium" 
+                value={state.equipmentDiscount} 
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => onUpdate({ equipmentDiscount: parseFloat(e.target.value) || 0 })} 
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ecto-lightgray uppercase mb-2">Скидка на работы (%)</label>
+              <input 
+                type="number" 
+                min="-100" 
+                max="100" 
+                className="w-full border-b border-gray-300 bg-transparent py-2 focus:outline-none focus:border-ecto-gold transition-colors text-ecto-dark font-medium" 
+                value={state.workDiscount} 
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => onUpdate({ workDiscount: parseFloat(e.target.value) || 0 })} 
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    const Cart = ({ items, onManualAdd, onRemoveItem, state, onUpdate }) => {
+      const sortedProductsForAdd = useMemo(() => {
+        const groups = { 'Товары ectoControl': [], 'Расходники': [], 'Работы': [] };
+        PRODUCTS.forEach(p => { const cat = p.nomenclatureCategory || 'Товары ectoControl'; if (groups[cat]) groups[cat].push(p); });
+        Object.keys(groups).forEach(k => groups[k].sort((a,b) => a.name.localeCompare(b.name)));
+        return groups;
+      }, []);
+
+      const [isModalOpen, setIsModalOpen] = useState(false);
+      const [selectedManualId, setSelectedManualId] = useState(PRODUCTS[0].id);
+      const [manualQty, setManualQty] = useState(1);
+      const totalPrice = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const totalModules = items.reduce((sum, item) => sum + (item.dinModules ? item.dinModules * item.quantity : 0), 0);
+      const isRemovable = (item) => item.isManual || OPTIONAL_ITEMS.includes(item.id);
+
+      return (
+        <div className="bg-white rounded-2xl p-6 shadow-xl border border-gray-100 relative h-full flex flex-col">
+          <h2 className="text-xl font-bold mb-4 text-ecto-dark">Ваш комплект</h2>
+          <div className="flex-grow overflow-y-auto max-h-[50vh] pr-2 space-y-4 custom-scrollbar mb-4">
+            {items.length === 0 && <p className="text-gray-400 text-sm text-center py-8">Корзина пуста</p>}
+            {items.map((item, idx) => (
+              <div key={item.id + idx} className="flex justify-between items-start text-sm border-b border-gray-50 pb-3 gap-3 last:border-0 group">
+                 <div className="w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden border border-gray-100 flex items-center justify-center">
+                   {item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" /> : <div className="text-gray-300 text-xs">Нет фото</div>}
+                 </div>
+                 <div className="flex-grow"><div className="font-semibold text-ecto-dark leading-tight mb-1">{item.name}</div><div className="text-[10px] text-gray-400 mb-1 uppercase tracking-wide">Арт: {item.id}</div><div className="text-sm font-bold text-ecto-gold">{item.price.toLocaleString('ru-RU')} ₽ {item.quantity > 1 && <span className="ml-1 font-normal text-gray-400 text-xs">x {item.quantity}</span>}</div></div>
+                 <div className="flex flex-col items-end gap-1"><div className="flex-shrink-0 font-bold bg-gray-100 text-ecto-dark px-2 py-1 rounded text-xs">{item.quantity} шт</div>{isRemovable(item) && <button onClick={() => onRemoveItem(item.id, item.isManual)} className="text-red-300 hover:text-red-500 transition-colors p-1" title="Удалить"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>}</div>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-4 pt-4 border-t border-gray-100">
+            {totalModules > 0 && <div className="text-xs text-gray-400 flex items-center mb-2"><svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>Места на DIN-рейке: ~{Math.ceil(totalModules)}</div>}
+            <div className="grid grid-cols-1 gap-3 text-xs bg-gray-50 p-3 rounded-xl no-print">
+               <div><span className="block font-bold text-ecto-lightgray uppercase text-[10px] mb-1">Тип шкафа</span><div className="flex gap-2">{['Plastim', 'Tekfor'].map(t => (<button key={t} onClick={() => onUpdate({ cabinetBrand: t })} className={`flex-1 py-1 rounded-md border font-bold transition-all ${state.cabinetBrand === t ? 'bg-ecto-dark text-white border-ecto-dark' : 'bg-white text-ecto-dark border-gray-200 hover:border-ecto-gold'}`}>{t}</button>))}</div></div>
+               <div><span className="block font-bold text-ecto-lightgray uppercase text-[10px] mb-1">Монтаж</span><div className="flex gap-2">{['На объекте', 'Самостоятельный'].map(m => (<button key={m} onClick={() => onUpdate({ installMode: m })} className={`flex-1 py-1 rounded-md border font-bold transition-all ${state.installMode === m ? 'bg-ecto-dark text-white border-ecto-dark' : 'bg-white text-ecto-dark border-gray-200 hover:border-ecto-gold'}`}>{m}</button>))}</div></div>
+            </div>
+            <div className="flex justify-between items-end mb-1"><span className="text-gray-500 font-medium">Итого:</span><span className="text-2xl font-bold text-ecto-dark">{totalPrice.toLocaleString('ru-RU')} ₽</span></div>
+            <div className="grid grid-cols-2 gap-3 no-print"><button onClick={() => window.print()} className="flex items-center justify-center px-4 py-3 border border-gray-200 rounded-xl font-semibold text-ecto-dark hover:bg-gray-50 hover:border-gray-300 transition-all"><svg className="w-5 h-5 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>Печать</button><button onClick={() => setIsModalOpen(true)} className="flex items-center justify-center px-4 py-3 bg-ecto-gold text-white rounded-xl font-bold hover:bg-[#e6aa00] shadow-lg shadow-yellow-100 transition-all">+ Добавить</button></div>
+          </div>
+          {isModalOpen && (
+            <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 no-print">
+              <div className="bg-white p-6 rounded-2xl max-w-md w-full m-4 shadow-2xl">
+                <h3 className="text-lg font-bold mb-4 text-ecto-dark">Добавить оборудование</h3>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Выберите товар</label>
+                <select className="w-full border border-gray-200 rounded-lg p-3 mb-4 bg-gray-50 text-ecto-dark focus:outline-none focus:ring-2 focus:ring-ecto-gold/50" value={selectedManualId} onChange={(e) => setSelectedManualId(e.target.value)}>
+                  {Object.entries(sortedProductsForAdd).map(([cat, prods]) => (<optgroup key={cat} label={cat}>{prods.map(p => (<option key={p.id} value={p.id}>{p.name} ({p.price} ₽)</option>))}</optgroup>))}
+                </select>
+                <input 
+                  type="number" 
+                  min="1" 
+                  className="w-full border border-gray-200 rounded-lg p-3 mb-6 bg-gray-50 text-ecto-dark focus:outline-none focus:ring-2 focus:ring-ecto-gold/50" 
+                  value={manualQty} 
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setManualQty(parseInt(e.target.value))} 
+                />
+                <div className="flex justify-end space-x-3"><button onClick={() => setIsModalOpen(false)} className="px-5 py-2 text-gray-500 hover:text-ecto-dark font-medium transition-colors">Отмена</button><button onClick={() => { onManualAdd({ productId: selectedManualId, quantity: manualQty }); setIsModalOpen(false); }} className="px-5 py-2 bg-ecto-gold text-white font-bold rounded-lg hover:bg-[#e6aa00] transition-colors">Добавить</button></div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const PrintLayout = ({ items }) => {
+      const totalPrice = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const totalModules = items.reduce((sum, item) => sum + (item.dinModules ? item.dinModules * item.quantity : 0), 0);
+      return (
+        <div className="hidden print:block font-sans bg-white text-black p-8 max-w-[210mm] mx-auto">
+          <div className="flex justify-between items-start mb-8 border-b-2 border-ecto-gold pb-4">
+            <div><img src="https://ectocontrol.ru/catalog/view/theme/ectostroy/image/logo.svg" alt="ectoControl" className="h-10 mb-2" /><div className="text-sm font-bold text-ecto-dark">Системы автоматизации отопления</div></div>
+            <div className="text-right"><div className="font-bold text-xl mb-1 text-ecto-dark">Комплект оборудования № {Math.floor(Math.random()*9000)+1000}</div><div className="text-xs text-gray-500">{new Date().toLocaleDateString()}</div></div>
+          </div>
+          <table className="w-full border-collapse border border-gray-300 mb-8 text-[10px]">
+            <thead>
+              <tr className="bg-ecto-sand/20">
+                <th className="border border-gray-300 p-1 text-ecto-dark">№</th>
+                <th className="border border-gray-300 p-1 text-ecto-dark">Артикул</th>
+                <th className="border border-gray-300 p-1 text-ecto-dark">Фото</th>
+                <th className="border border-gray-300 p-1 text-ecto-dark">Наименование оборудования</th>
+                <th className="border border-gray-300 p-1 text-ecto-dark">Кол-во</th>
+                <th className="border border-gray-300 p-1 text-ecto-dark">Цена/ед.</th>
+                <th className="border border-gray-300 p-1 w-28 text-ecto-dark">Стоимость</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, idx) => (
+                <tr key={idx}><td className="border border-gray-300 p-1 text-center font-bold">{idx + 1}</td><td className="border border-gray-300 p-1 text-center font-bold text-gray-600">{item.id}</td><td className="border border-gray-300 p-0 text-center">{item.image && <img src={item.image} alt="" className="w-8 h-8 object-contain mx-auto" />}</td><td className="border border-gray-300 p-1 font-bold text-ecto-dark">{item.name} {item.isManual && <span className="text-gray-400 font-normal ml-1 italic text-[8px]">+ добавлено вручную</span>}</td><td className="border border-gray-300 p-1 text-center font-bold">{item.quantity}</td><td className="border border-gray-300 p-1 text-right">{item.price.toLocaleString('ru-RU')}</td><td className="border border-gray-300 p-1 text-right font-bold text-ecto-dark whitespace-nowrap">{(item.price * item.quantity).toLocaleString('ru-RU')} ₽</td></tr>
+              ))}
+              <tr><td colSpan={6} className="border border-gray-300 p-1 text-right font-bold text-xs text-ecto-dark uppercase">Итоговая стоимость комплекта*:</td><td className="border border-gray-300 p-1 text-right font-bold text-xs text-ecto-dark whitespace-nowrap">{totalPrice.toLocaleString('ru-RU')} ₽</td></tr>
+              <tr><td colSpan={7} className="border border-gray-300 p-1 text-center font-bold text-gray-600">Ориентировочное количество модулей на DIN-рейке: {Math.ceil(totalModules)}</td></tr>
+            </tbody>
+          </table>
+          <div className="border border-ecto-gold p-4 text-center text-xs font-bold mb-8 text-ecto-dark rounded">
+            *Данный комплект составлен автоматическим конфигуратором на сайте ectoControl.ru. Перед покупкой оборудования проконсультируйтесь с менеджером отдела продаж или инженерами монтажа.
+          </div>
+          <div className="flex justify-between items-end mt-12"><div className="flex gap-8"><div className="text-center"><img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://ectocontrol.ru/products')}`} alt="QR" className="w-20 h-20 mb-2 mx-auto" /><span className="text-xs text-gray-600 font-bold">ectocontrol.ru</span></div></div><img src="https://ectocontrol.ru/catalog/view/theme/ectostroy/image/logo.svg" alt="logo" className="h-8 opacity-50" /></div>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const prevStateRef = useRef();
+      const [state, setState] = useState({ 
+        boilers:[{brand:'',model:'',id:'init-1'}], outdoorSensor:false, heatingPumps:0, boilerPump:false, recirculationPump:false, mixingValves:0, clientHasServos: true, manifoldServos:0, zones:0, zonesWithTwoSources:0, wiredSensors:0, wirelessSensors:0, wiredThermostats:0, wirelessThermostats:0, floorSensors:0, gasSensors:0, coSensors:0, pressureSensors:0, analogPressureSensors: 0, autoPressure: false, guardWired: 0, guardWireless: 0, guardSiren: 0, guardKeychain: 0, wiredSmokeSensors:0, wirelessSmokeSensors:0, wiredLeakSensors:0, wirelessLeakSensors:0, wirelessLeakSensorsLora:0, neptun12:0, neptun34:0, neptun1:0, manualItems:[], hiddenItems:[], cabinetBrand: 'Plastim', installMode: 'На объекте', withVAT: false, equipmentDiscount: 0, workDiscount: 0 
+      });
+      const [cartItems, setCartItems] = useState([]);
+      const [showResetModal, setShowResetModal] = useState(false);
+      const [showLimitAlert, setShowLimitAlert] = useState(false);
+
+      useEffect(() => {
+        const items = calculateCart(state);
+        const totalDIN = items.reduce((sum, item) => sum + (item.dinModules ? item.dinModules * item.quantity : 0), 0);
+        
+        const limit = state.cabinetBrand === 'Plastim' ? 255 : 165;
+        
+        if (totalDIN >= limit) {
+          setShowLimitAlert(true);
+          if (prevStateRef.current) setState(prevStateRef.current);
+        } else {
+          setCartItems(items);
+          prevStateRef.current = state;
+        }
+      }, [state]);
+
+      const handleManualAdd = (item) => {
+        const existing = state.manualItems.find(i => i.productId === item.productId);
+        const newManualItems = existing ? state.manualItems.map(i => i.productId === item.productId ? { ...i, quantity: i.quantity + item.quantity } : i) : [...state.manualItems, item];
+        setState(prev => ({ ...prev, manualItems: newManualItems, hiddenItems: prev.hiddenItems.filter(id => id !== item.productId) }));
+      };
+      const handleRemoveItem = (productId, isManual) => {
+        if (isManual) setState(prev => ({ ...prev, manualItems: prev.manualItems.filter(i => i.productId !== productId) }));
+        else setState(prev => ({ ...prev, hiddenItems: [...prev.hiddenItems, productId] }));
+      };
+
+      return (
+        <React.Fragment>
+          <div className="min-h-screen flex flex-col font-sans print:hidden bg-[#F9FAFB] text-ecto-dark selection:bg-ecto-gold/20">
+            <header className="bg-white/90 backdrop-blur-md border-b border-gray-100 py-4 px-4 md:px-8 flex justify-between items-center sticky top-0 z-20 shadow-sm no-print"><img src="https://ectocontrol.ru/catalog/view/theme/ectostroy/image/logo.svg" alt="ectoControl" className="h-8 md:h-10" /><button onClick={() => setShowResetModal(true)} className="px-6 py-2 border border-ecto-lightgray rounded-full font-bold text-ecto-dark text-sm hover:bg-ecto-dark hover:text-white transition-all">СБРОСИТЬ</button></header>
+            <main className="flex-grow p-4 md:p-8 max-w-[1440px] mx-auto w-full">
+              <div className="mb-6 no-print"><a href="https://ectocontrol.ru/ready-made-solutions" className="inline-flex items-center text-gray-500 hover:text-ecto-gold font-medium text-sm"><svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>вернуться к странице Продукция</a></div>
+              <div className="flex flex-col lg:flex-row gap-8">
+                <div className="flex-grow lg:w-2/3"><BoilerSection boilers={state.boilers} outdoorSensor={state.outdoorSensor} onUpdate={(u)=>setState(p=>({...p,...u}))} /><BoilerRoom state={state} onUpdate={(u)=>setState(p=>({...p,...u}))} /><Zoning state={state} onUpdate={(u)=>setState(p=>({...p,...u}))} /><Safety state={state} onUpdate={(u)=>setState(p=>({...p,...u}))} /><VATDiscountSection state={state} onUpdate={(u)=>setState(p=>({...p,...u}))} /></div>
+                <div className="lg:w-1/3 relative z-10"><div className="sticky top-24"><Cart items={cartItems} onManualAdd={handleManualAdd} onRemoveItem={handleRemoveItem} state={state} onUpdate={(u)=>setState(p=>({...p,...u}))} /></div></div>
+              </div>
+            </main>
+            {showResetModal && (
+              <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 no-print">
+                 <div className="bg-white p-8 rounded-2xl max-w-sm w-full m-4 shadow-2xl text-center"><h3 className="text-xl font-bold mb-2 text-ecto-dark">Вы уверены?</h3><div className="flex gap-3 justify-center mt-6"><button onClick={() => setShowResetModal(false)} className="flex-1 px-4 py-2 bg-gray-100 rounded-xl hover:bg-gray-200">Нет</button><button onClick={() => { setState({ boilers:[{brand:'',model:'',id:'init-1'}], outdoorSensor:false, heatingPumps:0, boilerPump:false, recirculationPump:false, mixingValves:0, clientHasServos: true, manifoldServos:0, zones:0, zonesWithTwoSources:0, wiredSensors:0, wirelessSensors:0, wiredThermostats:0, wirelessThermostats:0, floorSensors:0, gasSensors:0, coSensors:0, pressureSensors:0, analogPressureSensors: 0, autoPressure: false, guardWired: 0, guardWireless: 0, guardSiren: 0, guardKeychain: 0, wiredSmokeSensors:0, wirelessSmokeSensors:0, wiredLeakSensors:0, wirelessLeakSensors:0, wirelessLeakSensorsLora:0, neptun12:0, neptun34:0, neptun1:0, manualItems:[], hiddenItems:[], cabinetBrand: 'Plastim', installMode: 'На объекте', withVAT: false, equipmentDiscount: 0, workDiscount: 0 }); setShowResetModal(false); }} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-xl text-sm">Да, сбросить</button></div></div>
+              </div>
+            )}
+            {showLimitAlert && (
+              <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] no-print">
+                 <div className="bg-white p-8 rounded-2xl max-w-sm w-full m-4 shadow-2xl text-center"><h3 className="text-xl font-bold mb-4 text-ecto-dark">Внимание!</h3><p className="text-sm text-ecto-lightgray mb-8">Это уже сложная задача! Пожалуйста, обратитесь за помощью к старшему менеджеру в красивой рубашке)</p><button onClick={() => setShowLimitAlert(false)} className="w-full py-3 bg-ecto-gold text-white font-bold rounded-xl hover:bg-[#e6aa00]">OK</button></div>
+              </div>
+            )}
+          </div>
+          <PrintLayout items={cartItems} />
+        </React.Fragment>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
