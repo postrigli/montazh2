@@ -111,6 +111,7 @@
       { name: 'Ariston', models: [{ name: 'CARES X - HS X', connectionType: ConnectionType.EBUS }, { name: 'CLASS X - XC', connectionType: ConnectionType.EBUS }, { name: 'Genus One System', connectionType: ConnectionType.EBUS }, { name: 'Genus EVO', connectionType: ConnectionType.EBUS }, { name: 'Genus Premium EVO', connectionType: ConnectionType.EBUS }, { name: 'ALIXIA S / ULTRA', connectionType: ConnectionType.RELAY }, { name: 'Alteas X / ONE NET', connectionType: ConnectionType.RELAY }, { name: 'BS II FF / CF', connectionType: ConnectionType.RELAY }, { name: 'EGIS PLUS FF / CF', connectionType: ConnectionType.RELAY }, { name: 'EGIS BS FF / CF', connectionType: ConnectionType.RELAY }, { name: 'Unobloc G PV 24-31 RI G 38-45 RI', connectionType: ConnectionType.RELAY }] },
       { name: 'Attack', models: [{ name: 'EKO', connectionType: ConnectionType.RELAY }, { name: 'PLQ', connectionType: ConnectionType.RELAY }, { name: 'KLQ', connectionType: ConnectionType.RELAY }, { name: 'KLV', connectionType: ConnectionType.RELAY }, { name: 'EZ', connectionType: ConnectionType.RELAY }, { name: 'E', connectionType: ConnectionType.RELAY }] },
       { name: 'BaltGAZ', models: [{ name: 'Turbo S (с платой BRAHMA 1966)', connectionType: ConnectionType.OPENTHERM }, { name: 'Nevatec 24 Turbo, Turbo E 24, Turbo', connectionType: ConnectionType.RELAY }, { name: 'Turbo E', connectionType: ConnectionType.RELAY }] },
+      { name: 'BaltGAZ', models: [{ name: 'Turbo S (с платой BRAHMA 1966)', connectionType: ConnectionType.OPENTHERM }, { name: 'Nevatec 24 Turbo, Turbo E 24, Turbo', connectionType: ConnectionType.RELAY }, { name: 'Turbo E', connectionType: ConnectionType.RELAY }] },
       { name: 'Baltur', models: [{ name: 'Tesis', connectionType: ConnectionType.OPENTHERM }, { name: 'BTG', connectionType: ConnectionType.RELAY }] },
       { name: 'Baxi', models: [
           { name: 'Luna 3', connectionType: ConnectionType.OPENTHERM },
@@ -760,6 +761,7 @@
       } else {
         cabQty = Math.ceil(decisionDIN / 54);
         addItem('31982196', cabQty);
+        addItem('89595130', cabQty);
         addItem('9714494', cabQty); addItem('ec01063', cabQty * 2); addItem('5520076', cabQty);
         addItem('3784384', cabQty * 2); addItem('9345557', cabQty); addItem('1010012', cabQty); addItem('68108944', cabQty);
         if (state.mixingValves > 0) addItem('3784384', cabQty);
@@ -1130,7 +1132,7 @@
             </tbody>
           </table>
           <div className="border border-ecto-gold p-4 text-center text-xs font-bold mb-8 text-ecto-dark rounded">
-            *Данный комплект составлен автоматическим конфигуратором на сайте ectoControl.ru. Перед покупкой оборудования проконсультируйтесь с менеджером отдела продаж или инженерами монтажа.
+            *Данный комплект составлаен автоматическим конфигуратором на сайте ectoControl.ru. Перед покупкой оборудования проконсультируйтесь с менеджером отдела продаж или инженерами монтажа.
           </div>
           <div className="flex justify-between items-end mt-12"><div className="flex gap-8"><div className="text-center"><img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://ectocontrol.ru/products')}`} alt="QR" className="w-20 h-20 mb-2 mx-auto" /><span className="text-xs text-gray-600 font-bold">ectocontrol.ru</span></div></div><img src="https://ectocontrol.ru/catalog/view/theme/ectostroy/image/logo.svg" alt="logo" className="h-8 opacity-50" /></div>
         </div>
